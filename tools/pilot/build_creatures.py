@@ -6,7 +6,7 @@ sys.path.insert(0, '/home/claude/bltools')
 from kk import setup_render, render
 from PIL import Image
 V = mathutils.Vector; Q = mathutils.Quaternion
-OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
+OUT = sys.argv[1] if __name__ == '__main__' else '/tmp/bc_unused'; os.makedirs(OUT, exist_ok=True)
 GLD, DARK, IVORY, WATER = 0xF5C542, 0x1E1A22, 0xF2EAD8, 0x6FC8F0
 
 SPECS = {
@@ -28,7 +28,7 @@ SPECS = {
     'tsuchi': dict(plan='spider', col=0x3A2A55, col2=0x8E72C0, eye=0xFF2A2A, mark=0xD8342C),
     'umibozu': dict(plan='blob', col=0x14203A, col2=0x4E8CC8, eye=0x9FE6FF),
 }
-IDS = sys.argv[2:] or list(SPECS)
+IDS = (sys.argv[2:] or list(SPECS)) if __name__ == '__main__' else []
 SW = ['col', 'col2', 'belly', 'head', 'muzzle', 'mane', 'maneTip', 'eye', 'horn', 'tail', 'tailTip', 'fin', 'stripes', 'dark', 'ivory', 'water']
 
 
@@ -560,8 +560,8 @@ def build(cid):
 
 
 meta = {}
-for cid in IDS:
+for cid in (IDS if __name__ == '__main__' else []):
     try: meta[cid] = build(cid); print('BUILT', json.dumps(meta[cid]))
     except Exception as e:
         import traceback; traceback.print_exc(); print('FAILED', cid, e)
-json.dump(meta, open(os.path.join(OUT, 'cmeta.json'), 'w'), indent=1)
+if __name__ == '__main__': json.dump(meta, open(os.path.join(OUT, 'cmeta.json'), 'w'), indent=1)

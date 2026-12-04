@@ -40,3 +40,14 @@ Each gets its own armature (6-28 bones), primitive parts bound rigidly to bones,
 7 keyed clips: Idle, Run, Attack_A, Attack_B, Cast, Hit, Death. No KayKit content: geometry and animation are fully scripted.
 Then gltf-transform optimize (meshopt + WebP 256): 70-215 KB each. Game side: KAY_HERO entries with clip style `beast`
 and a size factor per body type (long low bodies need more than height-based scaling).
+
+## v108 creature heroes: detailed Tripo meshes, rigged in Blender
+
+1. Generate each creature with Tripo text-to-3D (run through Higgsfield, model `tripo_3d`, detailed texture, 12k face limit, PBR on,
+   7.5 credits each); prompts ask for the stance the rig expects (on all four legs, coiled body with raised necks, arched fish over water,
+   spider with legs planted, sea monk rising from waves). Tripo models face +X; the fitter turns them to face -Y.
+2. `python3 -I rig_tripo.py tripo.glb out/ <id>` reads the mesh to place the creature skeleton from build_creatures.py (leg clusters,
+   front-most region = head, rear region = tail, 1-D k-means on the upper vertices for each neck, angular sectors for spider legs,
+   side clusters for arms), skins every vertex to its two nearest bone segments (water rings stay on the root), keeps only the colour map,
+   keys the same 7 clips (Idle, Run, Attack_A, Attack_B, Cast, Hit, Death) and exports.
+3. gltf-transform optimize --compress meshopt --texture-compress webp --texture-size 1024 -> 200-410 KB each.
