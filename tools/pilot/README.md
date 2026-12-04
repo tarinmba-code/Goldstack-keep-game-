@@ -31,3 +31,12 @@ Built from the KayKit **Barbarian** (same 41-bone rig and clips as the ronin):
 4. `gltf-transform optimize <in> <out> --compress meshopt --texture-compress webp --texture-size 256` for each file (heroes ~160 KB, clips ~500 KB).
 5. Copy to `assets/models/` with an 8-character content hash; `KAY_HERO` in goldstack-keep-game.js maps sprite key -> [file, clip style, size].
 Creature heroes (nue, ryujin, tsuchigumo, orochi, namazu, umibozu, kirin, kuzuryu, raiju, baku, shachihoko) need a creature rig and are not built yet.
+
+## v107 creature heroes: 11 heroes on Blender-scripted creature rigs
+
+`python3 -I build_creatures.py out/ [id ...]` builds nue, kirin, raiju, baku (four-legged), ryujin, orochi, kuzuryu (serpent; the
+eight- and nine-headed ones get five heads), namazu, shachi (arched fish over a wave ring), tsuchi (spider) and umibozu (sea monk).
+Each gets its own armature (6-28 bones), primitive parts bound rigidly to bones, a 256x64 palette texture with 16 swatches and
+7 keyed clips: Idle, Run, Attack_A, Attack_B, Cast, Hit, Death. No KayKit content: geometry and animation are fully scripted.
+Then gltf-transform optimize (meshopt + WebP 256): 70-215 KB each. Game side: KAY_HERO entries with clip style `beast`
+and a size factor per body type (long low bodies need more than height-based scaling).
