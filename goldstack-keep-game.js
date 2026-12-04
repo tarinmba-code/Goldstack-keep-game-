@@ -839,8 +839,13 @@ function loadModel(url){ return _glb[url]||(_glb[url]=load3DKit().then(k=>k.load
 const PILOT=(()=>{ try{ const q=new URLSearchParams(location.search).get('pilot'); if(q==='1'||q==='0') localStorage.setItem('gk-pilot',q); return localStorage.getItem('gk-pilot')==='1'; }catch(e){ return false; } })();
 const KAY_DEFS={
   ronin:{url:'assets/models/kay_ronin-f0b8b094.glb', k:1.45, idle:'Idle', run:'Running_A', atk:['1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Chop'], ult:'2H_Melee_Attack_Spin', hit:'Hit_A', die:['Death_A'], cheer:'Cheer'},
-  bandit:{url:'assets/models/kay_bandit-078188b1.glb', k:1.3, idle:'Idle', run:'Running_A', atk:['1H_Melee_Attack_Stab','1H_Melee_Attack_Chop'], hit:'Hit_A', die:['Death_A','Death_B']}};
+  bandit:{url:'assets/models/kay_bandit-078188b1.glb', k:1.3, idle:'Idle', run:'Running_A', atk:['1H_Melee_Attack_Stab','1H_Melee_Attack_Chop'], hit:'Hit_A', die:['Death_A','Death_B']},
+  /* v105: stage-1 boss Aka-oni, built in Blender from the KayKit Barbarian (tools/pilot/build_oni.py): red skin, white mane, horns, fangs,
+     tiger-skin loincloth, studded kanabo. 4.9k triangles, one draw, 8 clips. slamT = seconds into the chop clip where the club hits the ground. */
+  akaoni:{url:'assets/models/kay_akaoni-1a403d2d.glb', k:1.15, boss:true, idle:'2H_Melee_Idle', run:'Walking_A', runRate:0.45, dash:'Running_B',
+    atk:['2H_Melee_Attack_Chop'], slam:'2H_Melee_Attack_Chop', slamT:1.0, roar:'Cheer', spin:'2H_Melee_Attack_Spin', hit:'Hit_A', die:['Death_B'], dieDur:1.8}};
 const KAY_ENEMY={bandit:'bandit'};
+const KAY_BOSS={akaoni:'akaoni'};
 const KAY_RUN=1.6;   /* run clip's natural ground speed in model heights per second (KayKit chibi stride); each def's k scales it against the game's size */
 const KAY={tpl:{},inst:new Map(),seen:new Set(),SU:null,loading:false};
 function kayInit(){ if(!PILOT||KAY.loading||GFX!=='3d') return; KAY.loading=true;
@@ -862,7 +867,7 @@ function kayDraw(ent,key,x,y,z,rot,o){ const tp=KAY.tpl[key]; if(!tp||!KAY.SU) r
   let I=KAY.inst.get(ent);
   if(!I){ const root=KAY.SU.clone(tp.scene), mixer=new T.AnimationMixer(root), acts={}; let mat=null;
     for(const n in tp.clips) acts[n]=mixer.clipAction(tp.clips[n]);
-    root.traverse(m=>{ if(m.isMesh){ m.material=m.material.clone(); mat=m.material; m.castShadow=ent===G.hero; } });
+    root.traverse(m=>{ if(m.isMesh){ m.material=m.material.clone(); mat=m.material; m.castShadow=ent===G.hero||!!KAY_DEFS[key].boss; } });
     scene.add(root); I={root,mixer,acts,mat,def:KAY_DEFS[key],tp,cur:null,lock:0,prevAtk:0,prevFlash:0,last:null,spd:0,dying:-1,ai:0,ult:G.ultCd||0};
     KAY.inst.set(ent,I); kayPlay(I,I.def.idle,0); }
   if(I.dying>=0){ I.dying=-1; I.root.visible=true; I.lock=0; kayPlay(I,I.def.idle,0.1); }
@@ -871,26 +876,41 @@ function kayDraw(ent,key,x,y,z,rot,o){ const tp=KAY.tpl[key]; if(!tp||!KAY.SU) r
   let spd=0; if(I.last&&dt>0) spd=Math.hypot(x-I.last.x,z-I.last.z)/dt; I.last={x,z}; if(spd>40) spd=0;   /* ignore teleports */
   I.spd=lerp(I.spd,spd,1-Math.exp(-dt*12));
   const H=(o.H||2)/(ent===G.hero?(G._heroK||1):1)*(I.def.k||1), s=H/I.tp.height;   /* v103: same size in every style */ I.root.scale.setScalar(s);
-  const a=o.atk||0;
-  if(I.def.ult&&ent===G.hero&&(G.ultCd||0)>I.ult+1){ kayOnce(I,I.def.ult,0.7); }   /* special attack: spin */
-  else if(a>I.prevAtk+0.2&&I.lock<=0.05){ const n=I.def.atk[(I.ai++)%I.def.atk.length]; kayOnce(I,n,Math.max(0.32,(o.atkDur||0.45)*1.3)); }
-  I.prevAtk=a; if(ent===G.hero) I.ult=G.ultCd||0;
-  const f=o.flash||0; if(f>0.5&&I.prevFlash<=0.5&&I.lock<=0) kayOnce(I,I.def.hit,0.32,0.05); I.prevFlash=f;
+  const a=o.atk||0, f=o.flash||0;
+  if(I.def.boss) kayBoss(I,o);
+  else { if(I.def.ult&&ent===G.hero&&(G.ultCd||0)>I.ult+1){ kayOnce(I,I.def.ult,0.7); }   /* special attack: spin */
+    else if(a>I.prevAtk+0.2&&I.lock<=0.05){ const n=I.def.atk[(I.ai++)%I.def.atk.length]; kayOnce(I,n,Math.max(0.32,(o.atkDur||0.45)*1.3)); }
+    if(f>0.5&&I.prevFlash<=0.5&&I.lock<=0) kayOnce(I,I.def.hit,0.32,0.05); }
+  I.prevAtk=a; if(ent===G.hero) I.ult=G.ultCd||0; I.prevFlash=f;
   if(I.lock>0) I.lock-=dt;
   if(I.lock<=0){ const run=I.spd>0.5; kayPlay(I,run?I.def.run:I.def.idle,0.14);
-    if(run) I.acts[I.def.run].timeScale=clamp(I.spd/(KAY_RUN*H),0.7,1.7); }
-  I.mixer.update(dt);
+    if(run) I.acts[I.def.run].timeScale=clamp(I.spd/((I.def.runRate||KAY_RUN)*H),0.7,1.7); }
+  I.mixer.update((o.frozen||o.stun)?dt*0.08:dt);   /* frozen or stunned: the pose all but stops */
   I.root.position.set(x,y,z); I.root.rotation.y=rot;
-  if(I.mat) I.mat.emissive.setRGB(f*0.7,f*0.7,f*0.7);
+  { const fk=f*(I.def.boss?0.32:0.7); if(I.mat) I.mat.emissive.setRGB(fk,fk*0.92,fk*0.85); }   /* bosses are hit nonstop: a softer flash keeps them readable */
   const W=H*0.5; bYaw(BLOB,x,0.04+y,z,0,W*1.1,1,W*0.65,WHITE);
   return true; }
+/* v105: boss clips follow the boss state machine (castPattern). The slam wind-up is scrubbed by cast progress so the club
+   meets the ground on the frame the telegraph pays out; recover plays the follow-through. Summon and other instant moves get a war cry.
+   Bosses do not flinch on every hit: only the white flash shows damage. */
+function kayBoss(I,o){ const d=I.def, st=o.st||'', pst=I.pst||'';
+  if(st==='cast'&&o.castKind==='slam'&&d.slam){ const A=I.acts[d.slam];
+    if(I.cur!==d.slam){ A.reset(); A.setLoop(T.LoopOnce,1); A.clampWhenFinished=true; A.fadeIn(0.12).play(); if(I.cur&&I.acts[I.cur]) I.acts[I.cur].fadeOut(0.12); I.cur=d.slam; }
+    const u=clamp(o.castU||0,0,1); A.timeScale=0; A.time=d.slamT*(1-(1-u)*(1-u)); I.lock=0.2; }
+  else if(st==='cast'){ if(I.cur!==d.roar) kayOnce(I,d.roar,Math.max(0.7,(o.castDur||1)+0.25),0.12); I.lock=Math.max(I.lock,0.15); }
+  else if(st==='dash'&&d.dash){ kayPlay(I,d.dash,0.08); I.acts[d.dash].timeScale=1.7; I.lock=0.05; }
+  else if(st==='recover'&&pst!=='recover'){
+    if(I.cur===d.slam){ const A=I.acts[d.slam], rem=Math.max(0.05,A.getClip().duration-A.time); A.timeScale=rem/0.6; I.lock=0.55; }   /* follow-through */
+    else if(pst!=='cast') kayOnce(I,d.roar,1.0,0.1); }   /* summon: war cry */
+  I.pst=st; }
 function kayBegin(){ KAY.seen.clear(); }
 function kayEnd(){ if(!KAY.inst.size) return; const dt=Math.min(0.05,G._rdt||0.016);
   for(const [ent,I] of KAY.inst){ if(KAY.seen.has(ent)) continue;
-    if(I.dying<0){ I.dying=0; kayOnce(I,I.def.die[(I.ai++)%I.def.die.length],0.9,0.05); }   /* gone from the game this frame: fall over */
+    const dd=I.def.dieDur||0.9;
+    if(I.dying<0){ I.dying=0; kayOnce(I,I.def.die[(I.ai++)%I.def.die.length],dd,0.05); if(I.mat) I.mat.emissive.setRGB(0,0,0); }   /* gone from the game this frame: fall over */
     I.dying+=dt; I.mixer.update(dt);
-    if(I.dying>1.3) I.root.position.y-=dt*1.4;
-    if(I.dying>2.2){ scene.remove(I.root); KAY.inst.delete(ent); } } }
+    if(I.dying>dd+0.4) I.root.position.y-=dt*1.4*(I.def.boss?1.6:1);
+    if(I.dying>dd+1.3){ scene.remove(I.root); KAY.inst.delete(ent); } } }
 function attach3D(g,kind,sprite,shadow){ const M=MODELS3D[kind]; if(GFX!=='3d'||!M) return;
   loadModel(M.url).then(gltf=>{ const m=gltf.scene.clone(true);
     m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
@@ -4120,7 +4140,9 @@ function render(dt){ perfTick(dt); try{ edgeArrows(); }catch(err){}
       const bf=SUP?(e.st==='cast'?4:(e.st==='dash'||(e.st==='recover'&&(e.timer||0)>0.45))?2:null)
                  :((e.st==='cast'||e.st==='dash'||(e.st==='recover'&&(e.timer||0)>0.45))?((ANIM_META[e.kind]||{}).atkF??2):null);
       { const rec=e.st==='recover', ck=e.st==='dash'?'dash':e.castKind;
-        if(paintedBoss(e.kind)||!draw3D(e,e.kind,e.x,y,e.z,e.rot,{H:sprH(e.kind,sc)*0.92,scale:1,moving:e.moving,flash:e.flash,frozen:e.slowT>0.8||e.freezeT>0,burn:e.burnT>0,stun:e.stunT>0,
+        if(PILOT&&KAY_BOSS[e.kind]&&kayDraw(e,KAY_BOSS[e.kind],e.x,y+TH(e.x,e.z),e.z,e.rot,{H:sprH(e.kind,sc)*0.92,flash:e.flash,frozen:e.freezeT>0,stun:e.stunT>0,
+            st:e.st,castKind:e.st==='dash'?'dash':e.castKind,castU:e.st==='cast'?Math.min(1,(e.castT||0)/(e.castDur||1)):1,castDur:e.castDur})){}   /* v105 pilot boss */
+        else if(paintedBoss(e.kind)||!draw3D(e,e.kind,e.x,y,e.z,e.rot,{H:sprH(e.kind,sc)*0.92,scale:1,moving:e.moving,flash:e.flash,frozen:e.slowT>0.8||e.freezeT>0,burn:e.burnT>0,stun:e.stunT>0,
             cast:e.st==='cast'||e.st==='dash',castKind:ck,castU:e.st==='cast'?Math.min(1,(e.castT||0)/(e.castDur||1)):1,atk:Math.max(e.atk||0,rec?0.9*Math.max(0,Math.min(1,(e.timer||0)/0.8)):0),atkDur:0.6,style:null,wide:0.6}))
           drawSprite(e.kind,e,e.x,y,e.z,e.rot,e.flash,e.moving,e.seed,e.slowT>0.8,0,sc,e.burnT>0,bf); }
       if(e.kind==='shogun'&&Math.random()<dt*10) spawnParticles(e.x+rand(-1,1),5.2,e.z,1,0xFF7A2A,1,0.6,1,3);
