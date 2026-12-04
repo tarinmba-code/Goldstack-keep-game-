@@ -18,3 +18,16 @@ Built from the KayKit **Barbarian** (same 41-bone rig and clips as the ronin):
    two-hand slot; merges into one skinned mesh (about 4.9k triangles), keeps 8 clips and writes `akaoni_info.json` with the chop impact time
 3. `npx @gltf-transform/cli optimize kay_akaoni.glb out.glb --compress meshopt --texture-compress webp --texture-size 512` (about 410 KB)
 4. Copy to `assets/models/kay_akaoni-<hash>.glb` and update `KAY_DEFS.akaoni` (set `slamT` from akaoni_info.json).
+
+## v106 heroes: all 59 humanoid heroes, generated from their design specs
+
+1. `node export_specs.js ../../goldstack-3d-chars.js ../../goldstack-keep-game.js heroes.json` - pulls every humanoid hero's spec
+   (build, skin, hair, horns, hat, outfit, weapon, back piece, beard, mask, colours, attack type) out of the 3D character registry.
+2. `python3 -I build_heroes.py heroes.json out/ [id ...]` - per hero: picks a KayKit body by outfit (armor=Knight, robe/kimono=Mage,
+   ninja=Rogue(_Hooded), hakama=Rogue, bare=Barbarian), recolours its palette by role (skin, hair, main, second, trim, metal...),
+   reshapes head/arms by build, adds parts from the spec (hair, horns, kabuto/crown/eboshi/kasa/veil..., masks, beards, wings, tails,
+   halos, flames, drums... and the weapon), merges to one skinned mesh and exports it WITHOUT animations, plus a preview render.
+3. `python3 -I build_clips.py out/kay_clips.glb` - one shared clip file (18 clips) on the same 41-bone rig; every hero plays it.
+4. `gltf-transform optimize <in> <out> --compress meshopt --texture-compress webp --texture-size 256` for each file (heroes ~160 KB, clips ~500 KB).
+5. Copy to `assets/models/` with an 8-character content hash; `KAY_HERO` in goldstack-keep-game.js maps sprite key -> [file, clip style, size].
+Creature heroes (nue, ryujin, tsuchigumo, orochi, namazu, umibozu, kirin, kuzuryu, raiju, baku, shachihoko) need a creature rig and are not built yet.

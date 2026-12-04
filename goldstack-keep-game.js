@@ -820,7 +820,7 @@ let PAINT_ALL=(()=>{ try{ const q=new URLSearchParams(location.search).get('styl
 const BOSS_MIN_H=6.2;   /* painted boss floor (sheet height; visible body about 6, a typical enemy is about 2.35) */
 const paintedBoss=k=>(PAINT_ALL&&!!ANIM[k]&&!!SB[k])||(BOSS_ART==='painted'&&PAINTED_BOSSES.has(k)&&!!ANIM[k]&&FRAMES(k)>=5);
 const sprH=(k,extra)=>(SPR_H[k]||2.2)*(extra||1)*((ANIM_META[k]&&ANIM_META[k].hs)||1);
-function draw3D(ent,key,x,y,z,rot,o){ if(PILOT&&ent===G.hero&&kayDraw(ent,'ronin',x,y+TH(x,z),z,rot,o)) return true;   /* v102 pilot */
+function draw3D(ent,key,x,y,z,rot,o){ if(PILOT&&ent.cls!=='boss'&&KAY_HERO[key]&&kayDraw(ent,'h:'+key,x,y+TH(x,z),z,rot,o)) return true;   /* v106 pilot: every humanoid hero */
   const C=CH3(); if(!C||!C.has(key)||paintedBoss(key)) return false;   /* painted keys (bosses and Kaiju heroes) always use their sheet */
   const ty=TH(x,z); const ok=C.drive(ent,key,Object.assign({x,y:y+ty,z,rot,dt:Math.min(0.05,G._rdt||0.016)*(G.hitStop>0?0.1:1)},o));   /* v82: characters share the global hit-stop */ if(!ok) return false;
   const W=(o.H||2)*(o.wide||0.5); bYaw(BLOB,x,0.04+ty,z,0,W*1.1,1,W*0.65,WHITE); return true; }   /* Phase 1 fills this, e.g. b_dojo:{url:'assets/models/dojo.glb', scale:1, rotY:0} */
@@ -838,7 +838,6 @@ function loadModel(url){ return _glb[url]||(_glb[url]=load3DKit().then(k=>k.load
    idle, run (speed-matched to movement), three alternating sword cuts, spin on the special, hit, death. Everything else is unchanged. */
 const PILOT=(()=>{ try{ const q=new URLSearchParams(location.search).get('pilot'); if(q==='1'||q==='0') localStorage.setItem('gk-pilot',q); return localStorage.getItem('gk-pilot')==='1'; }catch(e){ return false; } })();
 const KAY_DEFS={
-  ronin:{url:'assets/models/kay_ronin-f0b8b094.glb', k:1.45, idle:'Idle', run:'Running_A', atk:['1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Chop'], ult:'2H_Melee_Attack_Spin', hit:'Hit_A', die:['Death_A'], cheer:'Cheer'},
   bandit:{url:'assets/models/kay_bandit-078188b1.glb', k:1.3, idle:'Idle', run:'Running_A', atk:['1H_Melee_Attack_Stab','1H_Melee_Attack_Chop'], hit:'Hit_A', die:['Death_A','Death_B']},
   /* v105: stage-1 boss Aka-oni, built in Blender from the KayKit Barbarian (tools/pilot/build_oni.py): red skin, white mane, horns, fangs,
      tiger-skin loincloth, studded kanabo. 4.9k triangles, one draw, 8 clips. slamT = seconds into the chop clip where the club hits the ground. */
@@ -846,24 +845,40 @@ const KAY_DEFS={
     atk:['2H_Melee_Attack_Chop'], slam:'2H_Melee_Attack_Chop', slamT:1.0, roar:'Cheer', spin:'2H_Melee_Attack_Spin', hit:'Hit_A', die:['Death_B'], dieDur:1.8}};
 const KAY_ENEMY={bandit:'bandit'};
 const KAY_BOSS={akaoni:'akaoni'};
+/* v106: all 59 humanoid heroes, generated in Blender from their design specs (tools/pilot/build_heroes.py) on the shared KayKit rig.
+   Each file holds only the hero's mesh (about 70 KB); every hero plays the same clip file, loaded once. Loaded on first use.
+   KAY_HERO maps the hero's sprite key -> [model file, clip style, size factor (taller builds are smaller: chibi proportions add height)]. Creature heroes (beasts, fish, spider, serpents, blob) keep their old look. */
+const KAY_CLIPS='assets/models/kay_clips-39be0c20.glb';
+const KAY_STYLE={
+  melee1:{idle:'Idle', atk:['1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Chop'], ult:'2H_Melee_Attack_Spin'},
+  stab1:{idle:'Idle', atk:['1H_Melee_Attack_Stab','1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal'], ult:'2H_Melee_Attack_Spin'},
+  melee2:{idle:'2H_Melee_Idle', atk:['2H_Melee_Attack_Chop','2H_Melee_Attack_Slice'], ult:'2H_Melee_Attack_Spin'},
+  pole:{idle:'2H_Melee_Idle', atk:['2H_Melee_Attack_Stab','2H_Melee_Attack_Slice'], ult:'2H_Melee_Attack_Spin'},
+  cast:{idle:'Idle', atk:['Spellcast_Shoot'], ult:'Spellcast_Raise'},
+  bow:{idle:'Idle', atk:['1H_Ranged_Shoot'], ult:'Spellcast_Raise'}};
+const KAY_HERO={akaoni:['h_akaoni-8f6c84c4.glb','melee2',1.15],amaterasu:['h_amaterasu-13d58179.glb','cast',1.45],benkei:['h_benkei-0f4e958b.glb','pole',1.15],bishamon:['h_bishamon-f2259332.glb','pole',1.15],biwa:['h_biwa-aa210cee.glb','cast',1.15],brute:['h_brute-ba443352.glb','melee2',1.15],chochin:['h_chochin-dc1b9d81.glb','cast',1.15],daidara:['h_daidara-e7aa0b2c.glb','melee2',1.15],daruma:['h_daruma-a33da044.glb','cast',1.15],enma:['h_enma-4614d953.glb','cast',1.15],fujin:['h_fujin-38feda6a.glb','cast',1.15],gasha:['h_gasha-9cd815ae.glb','melee2',1.15],hachiman:['h_hachiman-fd699d9a.glb','cast',1.15],hannya:['h_hannya-475c74ad.glb','cast',1.15],hero:['h_ronin-279aeed8.glb','bow',1.45],inari:['h_inari-ac239712.glb','cast',1.15],izanagi:['h_izanagi-bb539342.glb','cast',1.15],izanami:['h_izanami-5a0eea45.glb','cast',1.15],jorogumo:['h_jorogumo-f949e3d3.glb','cast',1.15],kagutsuchi:['h_kagutsuchi-6183eca4.glb','cast',1.15],kamaitachi:['h_kamaitachi-89a16d0c.glb','stab1',1.15],kane:['h_kane-acc5e4a6.glb','melee2',1.15],kappa:['h_kappa-6d9050b4.glb','cast',1.35],karakasa:['h_karakasa-2da95f38.glb','melee1',1.15],karura:['h_karura-fd67717f.glb','cast',1.15],kitsune:['h_kitsune-91aff4aa.glb','cast',1.45],kotoryu:['h_kotoryu-9df5125b.glb','cast',1.15],kunitoko:['h_kunitoko-1fa17615.glb','melee2',1.15],kurao:['h_kurao-319a6ff3.glb','cast',1.15],magatsu:['h_magatsu-aa00bb2a.glb','cast',1.15],mao:['h_mao-c0390241.glb','cast',1.15],marishi:['h_marishi-f387d9f9.glb','cast',1.15],mikaboshi:['h_mikaboshi-cffffb57.glb','cast',1.15],minaka:['h_minaka-f6c0aea3.glb','cast',1.15],mioya:['h_mioya-af030915.glb','cast',1.15],ninja:['h_ninja-50f4121e.glb','stab1',1.45],nurari:['h_nurari-fe80cc63.glb','cast',1.15],okina:['h_okina-aba97e0c.glb','cast',1.15],onmyoji:['h_onmyoji-26545013.glb','cast',1.45],onryo:['h_onryo-fc4f542b.glb','melee1',1.15],orizuru:['h_orizuru-22dcff34.glb','cast',1.15],oyama:['h_oyama-a5fa4b6f.glb','pole',1.15],raijin:['h_raijin-08f174a2.glb','cast',1.15],ryugu:['h_ryugu-36e42e09.glb','cast',1.15],samurai:['h_samurai-2d537a06.glb','melee1',1.45],saruta:['h_saruta-6c9cc929.glb','pole',1.15],shogun:['h_shogun-fa3268fc.glb','cast',1.15],shuten:['h_shuten-4ca9751c.glb','cast',1.15],susanoo:['h_susanoo-47a35301.glb','cast',1.15],takemika:['h_takemika-925e2f20.glb','cast',1.15],tengu:['h_tengu-0a8a1cbf.glb','cast',1.35],tsukumo:['h_tsukumo-c451b860.glb','pole',1.15],tsukuyomi:['h_tsukuyomi-578884ef.glb','cast',1.15],ungai:['h_ungai-fad379c5.glb','cast',1.15],ushioni:['h_ushioni-bfbfc971.glb','melee2',1.15],wata:['h_wata-6923d000.glb','cast',1.15],yatono:['h_yatono-862aab54.glb','melee1',1.15],yuki:['h_yuki-8b303886.glb','cast',1.15],yukionna:['h_yukionna-9e80371b.glb','cast',1.15]};
+for(const k in KAY_HERO){ const [f,st,kk]=KAY_HERO[k], S=KAY_STYLE[st]; KAY_DEFS['h:'+k]={url:'assets/models/'+f, lazy:true, k:kk, idle:S.idle, run:'Running_A', atk:S.atk, ult:S.ult, hit:'Hit_A', die:['Death_A'], cheer:'Cheer'}; }
 const KAY_RUN=1.6;   /* run clip's natural ground speed in model heights per second (KayKit chibi stride); each def's k scales it against the game's size */
-const KAY={tpl:{},inst:new Map(),seen:new Set(),SU:null,loading:false};
+const KAY={tpl:{},req:{},inst:new Map(),seen:new Set(),SU:null,loading:false,sharedP:null};
 function kayInit(){ if(!PILOT||KAY.loading||GFX!=='3d') return; KAY.loading=true;
   import('three/addons/utils/SkeletonUtils.js').then(SU=>{ KAY.SU=SU;
-    for(const k in KAY_DEFS) loadModel(KAY_DEFS[k].url).then(g=>{ const sc=g.scene, clips={};
+    KAY.sharedP=loadModel(KAY_CLIPS).then(g=>{ const c={}; for(const a of g.animations) c[a.name]=a; return c; });
+    for(const k in KAY_DEFS) if(!KAY_DEFS[k].lazy) kayLoad(k); })
+  .catch(e=>console.warn('pilot: SkeletonUtils failed',e&&e.message)); }
+function kayLoad(k){ if(KAY.req[k]) return; KAY.req[k]=1; const D=KAY_DEFS[k];
+  Promise.all([loadModel(D.url), D.lazy?KAY.sharedP:null]).then(([g,shared])=>{ const sc=g.scene, clips=Object.assign({},shared||{});
       for(const c of g.animations) clips[c.name]=c;
       sc.traverse(o=>{ if(o.isMesh){ const m=o.material; o.material=new T.MeshToonMaterial({map:m.map,gradientMap:gradTex}); o.frustumCulled=false; } });
       sc.updateMatrixWorld(true); const box=new T.Box3().setFromObject(sc);
       KAY.tpl[k]={scene:sc,clips,height:Math.max(0.5,box.max.y-box.min.y)}; })
-    .catch(e=>console.warn('pilot model failed',k,e&&e.message)); })
-  .catch(e=>console.warn('pilot: SkeletonUtils failed',e&&e.message)); }
+    .catch(e=>console.warn('pilot model failed',k,e&&e.message)); }
 function kayReset(){ for(const I of KAY.inst.values()) scene.remove(I.root); KAY.inst.clear(); }
 function kayPlay(I,name,fade){ if(I.cur===name) return; const nx=I.acts[name]; if(!nx) return;
   nx.reset(); nx.setLoop(T.LoopRepeat); nx.timeScale=1; nx.fadeIn(fade).play(); if(I.cur&&I.acts[I.cur]) I.acts[I.cur].fadeOut(fade); I.cur=name; }
 function kayOnce(I,name,dur,fade){ const nx=I.acts[name]; if(!nx) return; fade=fade==null?0.07:fade;
   nx.reset(); nx.setLoop(T.LoopOnce,1); nx.clampWhenFinished=true; nx.timeScale=nx.getClip().duration/dur; nx.fadeIn(fade).play();
   if(I.cur&&I.cur!==name&&I.acts[I.cur]) I.acts[I.cur].fadeOut(fade); I.cur=name; I.lock=dur*0.9; }
-function kayDraw(ent,key,x,y,z,rot,o){ const tp=KAY.tpl[key]; if(!tp||!KAY.SU) return false;
+function kayDraw(ent,key,x,y,z,rot,o){ const tp=KAY.tpl[key]; if(!tp||!KAY.SU){ if(KAY.SU&&KAY_DEFS[key]) kayLoad(key); return false; }   /* not loaded yet: old look this frame */
   let I=KAY.inst.get(ent);
   if(!I){ const root=KAY.SU.clone(tp.scene), mixer=new T.AnimationMixer(root), acts={}; let mat=null;
     for(const n in tp.clips) acts[n]=mixer.clipAction(tp.clips[n]);

@@ -1,5 +1,7 @@
-kay_ronin-*.glb and kay_bandit-*.glb (v102 pilot) are built from the KayKit Adventurers Character Pack 1.0
+kay_bandit-*.glb (v102 pilot) is built from the KayKit Adventurers Character Pack 1.0
 by Kay Lousberg (www.kaylousberg.com), licensed CC0 1.0 (public domain, free for commercial use).
 Changes: Japanese kasa hat and katana added, palette recoloured, parts merged into one mesh, clips trimmed.
 kay_akaoni-*.glb (v105 pilot boss) is built from the Barbarian in the same pack: oni horns, fangs, mane, tiger loincloth and kanabo added,
 palette recoloured, parts merged into one mesh, clips trimmed.
+h_*.glb (v106, 59 heroes) and kay_clips-*.glb are built from the Knight, Mage, Rogue, Rogue_Hooded and Barbarian in the same pack:
+hats, hair, horns, masks, weapons and back pieces added by script, palettes recoloured, parts merged, clips shared.
