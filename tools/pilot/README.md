@@ -51,3 +51,13 @@ and a size factor per body type (long low bodies need more than height-based sca
    side clusters for arms), skins every vertex to its two nearest bone segments (water rings stay on the root), keeps only the colour map,
    keys the same 7 clips (Idle, Run, Attack_A, Attack_B, Cast, Hit, Death) and exports.
 3. gltf-transform optimize --compress meshopt --texture-compress webp --texture-size 1024 -> 200-410 KB each.
+
+## v109: Kaiju, creature bosses and every normal enemy on Tripo meshes
+
+- New `biped` plan in build_creatures.py (hips, chest, neck, head, two-bone legs and arms, three-bone tail) and in rig_tripo.py
+  (feet found from the lowest vertices, arms or wings from side clusters, head from the top/front, tail from the rear).
+  Clips: Idle, Run, Attack_A (overhead chop; strikes at 0.44 s), Attack_B (lunge), Cast (rear back and roar), Hit, Death.
+  Upper-limb bones get a 1.3x distance penalty so torso vertices stay on the spine.
+- Kaiju (10, detailed texture, 12k faces): gokaryu, mizuchi, otori, hitotsume, odokuro, mekaryu, oshiro (biped); genbu, yamata, shishi (quad).
+- Enemies (17, standard texture, 4k faces, 512 px): all biped except kcrab (spider plan).
+- Game: KAY_FOE (enemies), KAY_KBOSS (Kaiju plus the 11 creature bosses, driven by kayBoss), Kaiju also in KAY_HERO for the Kaiju God heroes.

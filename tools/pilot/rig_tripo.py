@@ -9,8 +9,15 @@ import build_creatures as BC
 from kk import setup_render, render
 V = mathutils.Vector
 IN, OUT, CID = sys.argv[1], sys.argv[2], sys.argv[3]; os.makedirs(OUT, exist_ok=True)
-SP = BC.SPECS[CID]; PLAN = SP['plan']
-TARGET_H = {'quad': 1.9, 'serpent': 1.7, 'fish': 2.3, 'spider': 1.5, 'blob': 2.4}[PLAN]
+EXTRA = {   # v109: Kaiju (bosses / divine heroes) and normal enemies
+    'gokaryu': 'biped', 'mizuchi': 'biped', 'genbu': 'quad', 'yamata': 'quad', 'otori': 'biped', 'hitotsume': 'biped', 'odokuro': 'biped',
+    'mekaryu': 'biped', 'shishi': 'quad', 'oshiro': 'biped',
+    'bandit': 'biped', 'oni': 'biped', 'espear': 'biped', 'earcher': 'biped', 'eshaman': 'biped', 'esapper': 'biped', 'eflier': 'biped',
+    'etunnel': 'biped', 'etreasure': 'biped', 'eshield': 'biped', 'eronin': 'biped', 'egolem': 'biped', 'epriest': 'biped',
+    'kspawn': 'biped', 'kcrab': 'spider', 'kwyrm': 'biped', 'kspit': 'biped'}
+SP = BC.SPECS.get(CID) or {'plan': EXTRA[CID], 'L': 1.8, 'H': 0.9, 'W': 0.5, 'col': 0x888888, 'col2': 0x444444, 'headKind': 'beast', 'heads': 1, 'seg': 7, 'r': 0.2, 'neck': 1.0}
+PLAN = SP['plan']
+TARGET_H = {'quad': 1.9, 'serpent': 1.7, 'fish': 2.3, 'spider': 1.5, 'blob': 2.4, 'biped': 2.2}[PLAN]
 ROT = float(os.environ.get('ROTZ', '-90'))   # extra yaw (degrees) if the generated model does not face -Y
 
 # ---------------------------------------------------------------- load and normalise
@@ -76,6 +83,41 @@ if PLAN == 'quad':
         bone('t1', 'hips', (0, yR + 0.1, zb + 0.05)); bone('t2', 't1', (cs[0][0], cs[0][1], cs[0][2])); bone('t3', 't2', (cs[1][0], cs[1][1], cs[1][2]))
     else:
         bone('t1', 'hips', (0, yR + 0.1, zb + 0.05)); bone('t2', 't1', (0, yR + 0.3, zb + 0.2)); bone('t3', 't2', (0, yR + 0.5, zb + 0.35))
+
+elif PLAN == 'biped':
+    bone('root', None, (0, 0, 0))
+    low = z < 0.2 * H
+    feet = {}
+    for side, sx in (('l', 1), ('r', -1)):
+        c = cen(low & (np.sign(x) == sx)); feet[side] = c if c is not None else np.array([sx * 0.2 * W, 0, 0])
+    yc = float(np.mean([feet['l'][1], feet['r'][1]]))
+    zh = 0.42 * H
+    top = z > pct(z, 88); hc = cen(top)
+    # head: for saurians the head is forward of the body; take the top verts in the front half if they exist
+    fr = top & (y < yc - 0.1 * L)
+    if fr.sum() > 20: hc = cen(fr)
+    zc = 0.66 * H
+    bone('hips', 'root', (0, yc, zh)); bone('chest', 'hips', (0, yc - 0.02, zc))
+    bone('neck', 'chest', (0, (yc + hc[1]) / 2, (zc + hc[2]) / 2 + 0.05)); bone('head', 'neck', (0, hc[1] + 0.08, max(zc + 0.1, hc[2] - 0.15)))
+    for side, sx in (('l', 1), ('r', -1)):
+        f = feet[side]
+        bone(f'thigh.{side}', 'hips', (f[0] * 0.85, f[1], zh - 0.04)); bone(f'shin.{side}', f'thigh.{side}', (f[0], f[1], zh * 0.5))
+        band = (z > 0.3 * H) & (z < 0.85 * H) & (np.sign(x) == sx)
+        q = P[band]
+        if len(q) > 30:
+            ax_ = np.abs(q[:, 0]); edge = q[ax_ > pct(ax_, 70)]
+            hand = edge[edge[:, 2] < pct(edge[:, 2], 40)].mean(0) if len(edge) > 10 else edge.mean(0)
+            shx = max(0.12 * W, pct(ax_, 45))
+            sh = np.array([sx * shx, yc, min(zc + 0.12 * H, 0.78 * H)])
+        else:
+            sh = np.array([sx * 0.25 * W, yc, 0.7 * H]); hand = np.array([sx * 0.35 * W, yc - 0.1, 0.4 * H])
+        bone(f'arm.{side}', 'chest', sh); bone(f'fore.{side}', f'arm.{side}', (sh + hand) / 2)
+    rear = (y > yc + 0.22 * L) & (z < 0.6 * H)
+    if rear.sum() > 30:
+        q = P[rear]; order = np.argsort(q[:, 1]); cs = [c.mean(0) for c in np.array_split(q[order], 3)]
+        bone('t1', 'hips', (0, yc + 0.12, zh)); bone('t2', 't1', cs[0]); bone('t3', 't2', cs[1])
+    else:
+        bone('t1', 'hips', (0, yc + 0.12, zh)); bone('t2', 't1', (0, yc + 0.2, zh - 0.05)); bone('t3', 't2', (0, yc + 0.28, zh - 0.1))
 
 elif PLAN == 'serpent':
     nh = SP['heads']; up = z > 0.45 * H; low = z < 0.35 * H
@@ -154,6 +196,7 @@ D = np.zeros((len(P), len(segs)))
 for k, (n, h, t) in enumerate(segs):
     ab = t - h; L2 = max(1e-6, ab @ ab); u = np.clip(((P - h) @ ab) / L2, 0, 1); proj = h + u[:, None] * ab[None, :]
     D[:, k] = np.linalg.norm(P - proj, axis=1)
+    if n.startswith(('arm.', 'thigh.')) or (PLAN == 'quad' and n[1:3] == 'u.'): D[:, k] *= 1.3   # torso prefers spine bones over the upper limbs
 # water rings / bases stay on the root
 fixed = np.zeros(len(P), bool)
 if PLAN in ('fish', 'blob'): fixed = z < 0.12 * H

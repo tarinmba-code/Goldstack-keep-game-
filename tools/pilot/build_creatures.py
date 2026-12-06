@@ -530,7 +530,73 @@ def build_blob(sp, R):
     return dict(Idle=(1.8, idle), Run=(0.9, run), Attack_A=(0.9, atk_a), Attack_B=(0.75, atk_b), Cast=(1.3, cast), Hit=(0.4, hit), Death=(1.2, death))
 
 
-PLANS = {'quad': build_quad, 'serpent': build_serpent, 'fish': build_fish, 'spider': build_spider, 'blob': build_blob}
+
+
+# ------------------------------------------------------------------ BIPED (kaiju saurians, ogres, wyverns, humanoid foes)
+def build_biped(sp, R):
+    H = 2.0
+    R.bone('root', None, (0, 0, 0)); R.bone('hips', 'root', (0, 0, 0.8)); R.bone('chest', 'hips', (0, 0, 1.2)); R.bone('neck', 'chest', (0, -0.05, 1.5)); R.bone('head', 'neck', (0, -0.1, 1.65))
+    for side, sx in (('l', 1), ('r', -1)):
+        R.bone(f'thigh.{side}', 'hips', (sx * 0.25, 0, 0.75)); R.bone(f'shin.{side}', f'thigh.{side}', (sx * 0.27, 0, 0.38))
+        R.bone(f'arm.{side}', 'chest', (sx * 0.45, 0, 1.4)); R.bone(f'fore.{side}', f'arm.{side}', (sx * 0.6, -0.05, 1.05))
+    R.bone('t1', 'hips', (0, 0.35, 0.75)); R.bone('t2', 't1', (0, 0.7, 0.55)); R.bone('t3', 't2', (0, 1.0, 0.4))
+    R.add('hips', sph((0, 0, 1.0), 0.4, 'col'))
+    def sd(b): return 1 if b.endswith('.l') else -1
+    def idle(b, t, ph):
+        if b == 'chest': return ((0.03 * S(ph), 0, 0.04 * S(ph * 0.5)), (0, 0, 0))
+        if b == 'head': return ((-0.05 * S(ph), 0, 0.12 * S(ph * 0.5 + 0.4)), (0, 0, 0))
+        if b.startswith('arm'): return ((0.06 * S(ph + sd(b)), 0, 0), (0, 0, 0))
+        if b[0] == 't' and b[1:].isdigit(): i = int(b[1]); return ((0, 0, 0.25 * S(ph + i * 0.7)), (0, 0, 0))
+        if b == 'root': return ((0, 0, 0), (0, 0, 0.012 * S(ph * 2)))
+    def run(b, t, ph):
+        if b == 'root': return ((0, 0, 0), (0, 0, 0.06 * abs(S(ph))))
+        if b == 'hips': return ((0, 0, 0.12 * S(ph)), (0, 0, 0))
+        if b == 'chest': return ((0.12, 0, -0.18 * S(ph)), (0, 0, 0))
+        if b.startswith('thigh'): return ((0.6 * S(ph + (0 if sd(b) > 0 else math.pi)), 0, 0), (0, 0, 0))
+        if b.startswith('shin'): return ((-0.7 * max(0, S(ph + (0 if sd(b) > 0 else math.pi) + 1.3)), 0, 0), (0, 0, 0))
+        if b.startswith('arm'): return ((-0.5 * S(ph + (0 if sd(b) > 0 else math.pi)), 0, 0), (0, 0, 0))
+        if b.startswith('fore'): return ((-0.4, 0, 0), (0, 0, 0))
+        if b[0] == 't' and b[1:].isdigit(): i = int(b[1]); return ((0, 0, 0.3 * S(ph + i)), (0, 0, 0))
+    def atk_a(b, t, ph):   # overhead chop / claw with the right arm; hits at ~55% of the clip
+        up = ease(min(1, t / 0.45)); hit = ease(min(1, max(0, t - 0.45) / 0.12)); back = ease(max(0, (t - 0.7) / 0.3))
+        a = -2.5 * up * (1 - hit) + (-0.5) * hit
+        a = a * (1 - back)
+        if b == 'arm.r': return ((a * 0.85, 0, 0.12 * up * (1 - back)), (0, 0, 0))
+        if b == 'fore.r': return ((-0.6 * up * (1 - hit) * (1 - back), 0, 0), (0, 0, 0))
+        if b == 'arm.l': return ((-0.6 * up * (1 - back), 0, 0), (0, 0, 0))
+        if b == 'chest': return ((-0.2 * up * (1 - hit) + 0.35 * hit * (1 - back), 0, 0.25 * up * (1 - hit)), (0, 0, 0))
+        if b == 'root': return ((0, 0, 0), (0, -0.3 * hit * (1 - back), 0))
+        if b == 'head': return ((0.2 * hit * (1 - back), 0, 0), (0, 0, 0))
+    def atk_b(b, t, ph):   # lunge: both arms and the head drive forward
+        w = ease(min(1, t / 0.3)); s = pulse(t, 0.3, 0.8)
+        if b == 'chest': return ((-0.25 * w * (1 - s) + 0.45 * s, 0, 0), (0, 0, 0))
+        if b == 'head': return ((0.35 * s, 0, 0), (0, 0, 0))
+        if b.startswith('arm'): return ((-0.4 * w - 0.9 * s, 0, -sd(b) * 0.3 * s), (0, 0, 0))
+        if b == 'root': return ((0, 0, 0), (0, -0.45 * s, 0))
+        if b[0] == 't' and b[1:].isdigit(): return ((-0.3 * s, 0, 0), (0, 0, 0))
+    def cast(b, t, ph):    # rear back and roar, arms (or wings) flung out
+        s = min(1, pulse(t, 0, 1) * 1.4)
+        if b == 'chest': return ((-0.35 * s, 0, 0), (0, 0, 0))
+        if b == 'head': return ((-0.4 * s + 0.08 * S(ph * 5) * s, 0, 0), (0, 0, 0))
+        if b.startswith('arm'): return ((-0.55 * s, -sd(b) * 0.4 * s, 0), (0, 0, 0))
+        if b.startswith('fore'): return ((-0.5 * s, 0, 0), (0, 0, 0))
+        if b == 'hips': return ((0.08 * s, 0, 0), (0, 0, 0))
+        if b == 'root': return ((0, 0, 0), (0, 0.08 * s, 0.04 * s))
+        if b[0] == 't' and b[1:].isdigit(): return ((-0.3 * s, 0, 0.3 * S(ph * 2) * s), (0, 0, 0))
+    def hit(b, t, ph):
+        s = pulse(t, 0, 1)
+        if b == 'chest': return ((-0.3 * s, 0, 0.1 * s), (0, 0, 0))
+        if b == 'root': return ((0, 0, 0), (0, 0.12 * s, 0))
+        if b == 'head': return ((-0.25 * s, 0, 0), (0, 0, 0))
+    def death(b, t, ph):
+        s = ease(min(1, t / 0.8))
+        if b == 'root': return ((-1.35 * s, 0, 0.2 * s), (0, 0.15 * s, 0.05 * s))
+        if b.startswith('arm'): return ((-0.6 * s, -sd(b) * 0.25 * s, 0), (0, 0, 0))
+        if b.startswith('thigh'): return ((-0.3 * s, 0, 0), (0, 0, 0))
+    return dict(Idle=(1.6, idle), Run=(0.6, run), Attack_A=(0.8, atk_a), Attack_B=(0.7, atk_b), Cast=(1.2, cast), Hit=(0.4, hit), Death=(1.1, death))
+
+
+PLANS = {'biped': build_biped, 'quad': build_quad, 'serpent': build_serpent, 'fish': build_fish, 'spider': build_spider, 'blob': build_blob}
 
 
 def build(cid):
