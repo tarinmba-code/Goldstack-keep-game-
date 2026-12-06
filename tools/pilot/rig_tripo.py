@@ -15,6 +15,8 @@ EXTRA = {   # v109: Kaiju (bosses / divine heroes) and normal enemies
     'bandit': 'biped', 'oni': 'biped', 'espear': 'biped', 'earcher': 'biped', 'eshaman': 'biped', 'esapper': 'biped', 'eflier': 'biped',
     'etunnel': 'biped', 'etreasure': 'biped', 'eshield': 'biped', 'eronin': 'biped', 'egolem': 'biped', 'epriest': 'biped',
     'kspawn': 'biped', 'kcrab': 'spider', 'kwyrm': 'biped', 'kspit': 'biped'}
+for _t in 'archer samurai onmyoji ninja yari teppo sohei miko tanuki sumo kabuki falcon kusari shugen kunoichi taiko naginata tate foxmage duelist tidecaller berserker bowmaster cannoneer'.split(): EXTRA['tr_' + _t] = 'biped'
+EXTRA['tr_komainu'] = 'quad'   # v110 troops
 SP = BC.SPECS.get(CID) or {'plan': EXTRA[CID], 'L': 1.8, 'H': 0.9, 'W': 0.5, 'col': 0x888888, 'col2': 0x444444, 'headKind': 'beast', 'heads': 1, 'seg': 7, 'r': 0.2, 'neck': 1.0}
 PLAN = SP['plan']
 TARGET_H = {'quad': 1.9, 'serpent': 1.7, 'fish': 2.3, 'spider': 1.5, 'blob': 2.4, 'biped': 2.2}[PLAN]

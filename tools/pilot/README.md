@@ -61,3 +61,9 @@ and a size factor per body type (long low bodies need more than height-based sca
 - Kaiju (10, detailed texture, 12k faces): gokaryu, mizuchi, otori, hitotsume, odokuro, mekaryu, oshiro (biped); genbu, yamata, shishi (quad).
 - Enemies (17, standard texture, 4k faces, 512 px): all biped except kcrab (spider plan).
 - Game: KAY_FOE (enemies), KAY_KBOSS (Kaiju plus the 11 creature bosses, driven by kayBoss), Kaiju also in KAY_HERO for the Kaiju God heroes.
+
+## v110: all 26 troop types on Tripo meshes
+
+25 Tripo jobs (standard texture, 4k faces) built from the troop sprite designs, rigged with the biped plan (komainu: quad), 512 px WebP,
+about 145 KB each (`assets/models/tr_<cls>-<hash>.glb`). The Oni Warrior troop reuses the oni enemy model. Game: KAY_UNIT -> KAY_TROOP,
+hooked at the top of drawTroop (covers field troops and tower archers).
