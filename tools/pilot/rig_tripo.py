@@ -17,6 +17,7 @@ EXTRA = {   # v109: Kaiju (bosses / divine heroes) and normal enemies
     'kspawn': 'biped', 'kcrab': 'spider', 'kwyrm': 'biped', 'kspit': 'biped'}
 for _t in 'archer samurai onmyoji ninja yari teppo sohei miko tanuki sumo kabuki falcon kusari shugen kunoichi taiko naginata tate foxmage duelist tidecaller berserker bowmaster cannoneer'.split(): EXTRA['tr_' + _t] = 'biped'
 EXTRA['tr_komainu'] = 'quad'   # v110 troops
+for _t in 'takemika hachiman bishamon inari saruta minaka kunitoko yatono marishi mioya wata oyama kurao magatsu ryugu chochin kane karakasa ungai orizuru daruma biwa okina kotoryu tsukumo'.split(): EXTRA['dv_' + _t] = 'biped'   # v111 Divine heroes / bosses
 SP = BC.SPECS.get(CID) or {'plan': EXTRA[CID], 'L': 1.8, 'H': 0.9, 'W': 0.5, 'col': 0x888888, 'col2': 0x444444, 'headKind': 'beast', 'heads': 1, 'seg': 7, 'r': 0.2, 'neck': 1.0}
 PLAN = SP['plan']
 TARGET_H = {'quad': 1.9, 'serpent': 1.7, 'fish': 2.3, 'spider': 1.5, 'blob': 2.4, 'biped': 2.2}[PLAN]
@@ -40,6 +41,13 @@ if ROT:
     c_, s_ = math.cos(math.radians(ROT)), math.sin(math.radians(ROT)); P = P @ np.array([[c_, s_, 0], [-s_, c_, 0], [0, 0, 1]])
 lo, hi = P.min(0), P.max(0); s = TARGET_H / (hi[2] - lo[2])
 P = (P - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])) * s
+if os.environ.get('STRIP_BASE'):   # drop a fused base disc: faces whose vertices all sit in the bottom 5% of the height
+    import bmesh as _bm
+    for v, p in zip(M.data.vertices, P): v.co = V(p)
+    bm = _bm.new(); bm.from_mesh(M.data); cut = (P[:, 2].max() - P[:, 2].min()) * 0.05 + P[:, 2].min()
+    _bm.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z < cut for v in f.verts)], context='FACES')
+    _bm.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(M.data); bm.free()
+    P = np.array([v.co[:] for v in M.data.vertices]); lo = P.min(0); P = P - np.array([0, 0, lo[2]]); P = P * (TARGET_H / (P[:, 2].max()))
 for v, p in zip(M.data.vertices, P): v.co = V(p)
 lo, hi = P.min(0), P.max(0); W, L, H = hi - lo
 print('NORM bbox', np.round(lo, 2), np.round(hi, 2))

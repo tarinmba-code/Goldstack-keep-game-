@@ -67,3 +67,10 @@ and a size factor per body type (long low bodies need more than height-based sca
 25 Tripo jobs (standard texture, 4k faces) built from the troop sprite designs, rigged with the biped plan (komainu: quad), 512 px WebP,
 about 145 KB each (`assets/models/tr_<cls>-<hash>.glb`). The Oni Warrior troop reuses the oni enemy model. Game: KAY_UNIT -> KAY_TROOP,
 hooked at the top of drawTroop (covers field troops and tower archers).
+
+## v111: the 25 Divine heroes (and their boss fights) on Tripo meshes
+
+25 Tripo jobs (detailed texture, 12k faces) following each Divine hero's painted design, rigged with the biped plan
+(`STRIP_BASE=1` removes a fused base disc, used for Watatsumi), 1024 px WebP, about 285 KB each (`assets/models/dv_<sprite>-<hash>.glb`).
+Game: the Divine entries in KAY_HERO now point at the dv_ files with clip style `beast`; the same keys are in KAY_KBOSS so their
+boss fights use the model with the boss driver. The 25 old KayKit-generated h_ files are removed; 34 lower-tier heroes keep theirs.
