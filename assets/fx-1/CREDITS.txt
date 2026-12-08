@@ -1,0 +1,4 @@
+Combat effects (ToonHit, Blow1, Light) and their textures/models/materials come from the
+EffekseerForWebGL project's sample resources: https://github.com/effekseer/EffekseerForWebGL
+(tests/Resources), MIT License, Copyright (c) 2011 Effekseer Project (see vendor/effekseer-9d90abf/LICENSE).
+Effects made with Effekseer: https://effekseer.github.io

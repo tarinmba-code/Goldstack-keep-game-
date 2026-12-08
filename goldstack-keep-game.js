@@ -143,6 +143,10 @@ const BOSSES = {
   shishi:{name:"Shishi-O, the Stone Lion King", hp:9400000, speed:2.00, rad:3.6, h:17, slamR:12.0, super:true, kaiju:true, patterns:['blink', 'volley', 'line', 'summon', 'blink', 'donut', 'volley'], summon:['oni', 34]},
   oshiro:{name:"Oshiro, the Walking Castle", hp:14000000, speed:1.40, rad:4.6, h:22, slamR:14.0, super:true, kaiju:true, patterns:['slam', 'line', 'donut', 'volley', 'summon', 'slam', 'dash', 'line', 'donut'], summon:['oni', 40]},
 };
+/* v112: stage select shows bosses as small round pictures; serve a 168px thumbnail of the same centre crop
+   (tools/make_thumbs.py) instead of the full animation strip. Bosses without a thumbnail keep the full art. */
+const THUMBS=new Set(["assets/art/akaoni-7d46756b25.jpg", "assets/art/amaterasu-afc7350d02.jpg", "assets/art/baku-babfaf0eb3.jpg", "assets/art/benkei-8c2418b2f0.jpg", "assets/art/bishamon-975ee3adf3.jpg", "assets/art/biwa-4ec0ca20bf.jpg", "assets/art/chochin-d7b9f81fdc.jpg", "assets/art/daidara-ecd32e6f93.jpg", "assets/art/daruma-d0b33e4141.jpg", "assets/art/enma-2daafde0e3.jpg", "assets/art/fujin-e236af376b.jpg", "assets/art/gasha-067b841862.jpg", "assets/art/hachiman-5694b9600c.jpg", "assets/art/hannya-54eab1c96a.jpg", "assets/art/inari-90e7ba0fd3.jpg", "assets/art/izanagi-a0add92be1.jpg", "assets/art/izanami-a5e54c4c0f.jpg", "assets/art/jorogumo-6167d28e5e.jpg", "assets/art/kagutsuchi-e6e02b2670.jpg", "assets/art/kamaitachi-d73fbb81b3.jpg", "assets/art/kane-8d0344c350.jpg", "assets/art/kappa-c75bdf8dd5.jpg", "assets/art/karakasa-7084c4ff49.jpg", "assets/art/karura-b333311265.jpg", "assets/art/kirin-5db10c17b5.jpg", "assets/art/kitsune-2996a76704.jpg", "assets/art/kotoryu-65032a1ff5.jpg", "assets/art/kunitoko-252a2aa50d.jpg", "assets/art/kurao-343621a48a.jpg", "assets/art/kuzuryu-af4f3daefe.jpg", "assets/art/magatsu-8e0b65cb01.jpg", "assets/art/mao-835abde6b8.jpg", "assets/art/marishi-a8db9886f8.jpg", "assets/art/mikaboshi-72e14439a5.jpg", "assets/art/minaka-dba3fcf0a8.jpg", "assets/art/mioya-b93567f44e.jpg", "assets/art/namazu-6a51d9d15f.jpg", "assets/art/nue-df8299d77b.jpg", "assets/art/nurari-0937915ba0.jpg", "assets/art/okina-25e7e973aa.jpg", "assets/art/onryo-b79d8204ff.jpg", "assets/art/orizuru-77de1928e6.jpg", "assets/art/orochi-ffc787555e.jpg", "assets/art/oyama-259fe41402.jpg", "assets/art/p_genbu-11d9e19235.jpg", "assets/art/p_gokaryu-7a9d3f07d9.jpg", "assets/art/p_hitotsume-3fc25d8888.jpg", "assets/art/p_mekaryu-c935f16319.jpg", "assets/art/p_mizuchi-0d6064596a.jpg", "assets/art/p_odokuro-996cfd12cb.jpg", "assets/art/p_oshiro-434bf87ae1.jpg", "assets/art/p_otori-58a9a0a98d.jpg", "assets/art/p_shishi-98a47bdb95.jpg", "assets/art/p_yamata-6ab5a791df.jpg", "assets/art/raijin-64239279bb.jpg", "assets/art/raiju-2c3088b83b.jpg", "assets/art/ryugu-d754b7d61c.jpg", "assets/art/ryujin-8d99d0bbef.jpg", "assets/art/saruta-0e470484ac.jpg", "assets/art/shachi-e8eb448d4a.jpg", "assets/art/shogun-7ce3c7d04c.jpg", "assets/art/shuten-cb1e681f2b.jpg", "assets/art/susanoo-71adf985cb.jpg", "assets/art/takemika-bd976f05e7.jpg", "assets/art/tengu-898c1ebcaa.jpg", "assets/art/tsuchi-a163a9e5ec.jpg", "assets/art/tsukumo-9b0d1216f6.jpg", "assets/art/tsukuyomi-f4747d925c.jpg", "assets/art/umibozu-78ac3ec875.jpg", "assets/art/ungai-574ea13a9c.jpg", "assets/art/ushioni-8bb6d26e5a.jpg", "assets/art/wata-d66ebfc734.jpg", "assets/art/yatono-6e568152c0.jpg", "assets/art/yuki-d5339a12a0.jpg", "assets/art/yukionna-586aa56d13.jpg"]);
+const BOSS_THUMB=u=>u&&THUMBS.has(u)?u.replace('assets/art/','assets/art/thumb/').replace(/\.\w+$/,'.webp'):u;
 const STAGES = [
   {name:'Sakura Village', blurb:'Bandits raid the blossom valley', theme:'sakura',  lanes:[-38,36],            enemies:['bandit'],       mini:false, boss:'akaoni',  waves:12, hp:1.0},
   {name:'Bamboo Pass',    blurb:'A crow demon hunts the pass',     theme:'bamboo',  lanes:[-62,0,58],          enemies:['bandit'],       mini:true,  boss:'tengu',   waves:12, hp:1.25},
@@ -719,7 +723,9 @@ function bEuler(b,x,y,z,rx,ry,rz,s,col){ if(b.n>=b.cap) return; _p.set(x,y,z); _
 function bQuat(b,x,y,z,q,sx,sy,sz,col){ if(b.n>=b.cap) return; _p.set(x,y,z); _s.set(sx,sy,sz); _m4.compose(_p,q,_s); b.m.setMatrixAt(b.n,_m4); b.m.setColorAt(b.n,col); b.n++; }
 /* v83: an empty batch is hidden, so it costs no draw call and its texture is never uploaded to the GPU. Before, every
    sprite kind (about 60) drew and kept its sheet in memory on every stage, even with nothing to show. */
-function bEnd(b){ b.m.count=b.n; b.m.visible=b.n>0&&!b.off; if(b.n){ b.m.instanceMatrix.needsUpdate=true; b.m.instanceColor.needsUpdate=true; } }
+/* v112: a batch with a lazy texture starts its download on first use and stays hidden until the picture has arrived */
+function bEnd(b){ if(b.lazy&&b.n){ const t=b.lazy; b.lazy=null; if(t.userData.lazySrc){ b.wait=true; t.userData.onWake=()=>{ b.wait=false; }; texWake(t); } }
+  b.m.count=b.n; b.m.visible=b.n>0&&!b.off&&!b.wait; if(b.n){ b.m.instanceMatrix.needsUpdate=true; b.m.instanceColor.needsUpdate=true; } }
 
 const CH=340;
 const B={
@@ -748,7 +754,12 @@ const B={
 const TEX={}; const texLoader=new T.TextureLoader();
 let _blank=null;
 function texBlank(){ if(!_blank){ const c=document.createElement('canvas'); c.width=c.height=2; _blank=new T.CanvasTexture(c); } return _blank; }
-function tex(k,rep){ if(!SPR[k]&&!ANIM[k]) return texBlank(); const key=k+(rep?':'+rep:''); if(TEX[key]) return TEX[key]; const t=texLoader.load(SPR[k]||ANIM[k]); t.anisotropy=renderer.capabilities.getMaxAnisotropy?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
+/* v112: sprite sheets for the ~120 instanced character batches used to download at startup (about 17 MB), even on stages
+   that never show them. A lazy texture only records its file; texWake() fetches it the first time its batch draws something. */
+function texWake(t){ const src=t&&t.userData.lazySrc; if(!src) return; t.userData.lazySrc=null;
+  new T.ImageLoader(texLoader.manager).load(src,img=>{ t.image=img; t.needsUpdate=true; const w=t.userData.onWake; if(w){ t.userData.onWake=null; w(); } },undefined,()=>{ const w=t.userData.onWake; if(w){ t.userData.onWake=null; w(); } }); }
+function tex(k,rep,lazy){ if(!SPR[k]&&!ANIM[k]) return texBlank(); const key=k+(rep?':'+rep:''); if(TEX[key]){ if(!lazy) texWake(TEX[key]); return TEX[key]; }
+  let t; if(lazy){ t=new T.Texture(); t.userData.lazySrc=SPR[k]||ANIM[k]; } else t=texLoader.load(SPR[k]||ANIM[k]); t.anisotropy=renderer.capabilities.getMaxAnisotropy?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
   if(rep){ t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(rep,rep); } return (TEX[key]=t); }
 /* Divine heroes stand 1.5x the size of a typical Mythic hero (visible height ~3.9, i.e. 1.5x the bigger Mythic heroes (~2.6)) */
 const HERO_UP={takemika:1.35,hachiman:1.31,bishamon:1.31,inari:1.39,saruta:1.28,minaka:1.33,kunitoko:1.25,yatono:1.31,marishi:1.3,mioya:1.26,wata:1.62,oyama:1.62,kurao:2.17,magatsu:1.62,ryugu:1.62,chochin:1,kane:1,karakasa:1,ungai:1,orizuru:1,daruma:1,biwa:1,okina:1,kotoryu:1,tsukumo:1,gokaryu:1.4,mizuchi:1.4,genbu:1.4,yamata:1.4,otori:1.4,hitotsume:1.4,odokuro:1.4,mekaryu:1.4,shishi:1.4,oshiro:1.4,gokaryu:1.4,mizuchi:1.4,genbu:1.4,yamata:1.4,otori:1.4,hitotsume:1.4,odokuro:1.4,mekaryu:1.4,shishi:1.4,oshiro:1.4};
@@ -764,7 +775,7 @@ const SPR_U={uTime:{value:0},uMotion:{value:MOTION?1:0}};
 const animGeo=new T.PlaneGeometry(1,1,MOTION?4:1,MOTION?8:1); animGeo.translate(0,0.5,0);
 const sprMat=k=>new T.MeshBasicMaterial({map:tex(k),alphaTest:0.5,side:T.DoubleSide});
 const FRAMES=k=>((ANIM_META[k]&&ANIM_META[k].n)||3);
-function animMat(k){ const m=new T.MeshBasicMaterial({map:tex(k),alphaTest:0.5,side:T.DoubleSide}), n=FRAMES(k), N=n.toFixed(1);
+function animMat(k,lazy){ const m=new T.MeshBasicMaterial({map:tex(k,0,lazy),alphaTest:0.5,side:T.DoubleSide}), n=FRAMES(k), N=n.toFixed(1);
   m.onBeforeCompile=sh=>{ sh.uniforms.uTime=SPR_U.uTime; sh.uniforms.uMotion=SPR_U.uMotion;
     sh.vertexShader='attribute float aFrame;\nattribute vec4 aMo;\nuniform float uTime;\nuniform float uMotion;\nvarying vec2 vUv2;\nvarying float vBlend;\n'+sh.vertexShader
       .replace('#include <uv_vertex>','#include <uv_vertex>\n#ifdef USE_MAP\n  vUv2=vec2((vMapUv.x+aMo.z)/'+N+',vMapUv.y); vMapUv.x=(vMapUv.x+aFrame)/'+N+';\n#endif\n  vBlend=aMo.w*uMotion;')
@@ -784,7 +795,7 @@ function animMat(k){ const m=new T.MeshBasicMaterial({map:tex(k),alphaTest:0.5,s
   return m; }
 const SB={}; [['hero',3],['archer',140],['samurai',40],['onmyoji',40],['ninja',40],['bandit',240],['oni',90],['espear',80],['earcher',80],['eshaman',60],['eshield',50],['esapper',50],['eflier',60],['etunnel',40],['etreasure',4],['brute',4],['akaoni',3],['tengu',3],['kitsune',3],['yuki',3],['shogun',3],['kappa',3],['gasha',3],['raijin',3],['nue',3],['ryujin',3],['tsuchi',3],['nurari',3],['orochi',3],['namazu',3],['mao',3],['umibozu',3],['kamaitachi',3],['daidara',3],['hannya',3],['mikaboshi',3],['ushioni',3],['shuten',3],['kirin',3],['enma',3],['susanoo',3],['jorogumo',3],['karura',3],['kuzuryu',3],['izanami',3],['tsukuyomi',3],['raiju',3],['baku',3],['onryo',3],['shachi',3],['amaterasu',3],['fujin',3],['yukionna',3],['benkei',3],['kagutsuchi',3],['izanagi',3],['takemika',3],['hachiman',3],['bishamon',3],['inari',3],['saruta',3],['minaka',3],['kunitoko',3],['yatono',3],['marishi',3],['mioya',3],['oyama',3],['wata',3],['chochin',3],['kane',3],['gokaryu',3],['mizuchi',3],['genbu',3],['yamata',3],['otori',3],['hitotsume',3],['odokuro',3],['mekaryu',3],['shishi',3],['oshiro',3],['karakasa',3],['ungai',3],['orizuru',3],['daruma',3],['biwa',3],['okina',3],['kotoryu',3],['tsukumo',3],['kurao',3],['magatsu',3],['ryugu',3],['eronin',50],['kspawn',50],['kcrab',40],['kwyrm',40],['kspit',40],['duelist',40],['tidecaller',40],['berserker',40],['bowmaster',40],['cannoneer',40],['egolem',24],['epriest',36],['shugen',40],['kunoichi',40],['taiko',40],['naginata',40],['tate',30],['foxmage',40],['sumo',40],['kabuki',40],['falcon',50],['kusari',50],['komainu',50],['yari',60],['teppo',60],['sohei',40],['miko',40],['tanuki',40]].forEach(([k,c])=>{
   const g=animGeo.clone(), fa=new T.InstancedBufferAttribute(new Float32Array(c),1), ma=new T.InstancedBufferAttribute(new Float32Array(c*4),4); fa.setUsage(T.DynamicDrawUsage); ma.setUsage(T.DynamicDrawUsage); g.setAttribute('aFrame',fa); g.setAttribute('aMo',ma);
-  SB[k]=makeBatch(g,c,{mat:animMat(k),shadow:false,order:1}); SB[k].fa=fa; SB[k].ma=ma; });
+  SB[k]=makeBatch(g,c,{mat:animMat(k,true),shadow:false,order:1}); SB[k].fa=fa; SB[k].ma=ma; SB[k].lazy=SB[k].m.material.map; });
 const BLD={b_cannon:4.2,b_yari:3.2,b_teppo:3.2,b_sohei:3.6,b_tanuki:3.2,b_tower:4.6,b_range:3.2,b_dojo:3.4,b_shrine:3.6,b_ninja:3.2,b_onipit:3.4,b_banner:4.0,b_mine:3.4,b_forge:3.4,b_armory:3.3};
 
 /* ================================================================ v66 · 3D switch
@@ -943,6 +954,10 @@ function attach3D(g,kind,sprite,shadow){ const M=MODELS3D[kind]; if(GFX!=='3d'||
     if(M.rotY) m.rotation.y=M.rotY; m.scale.setScalar(M.scale||1); g.add(m); sprite.visible=false; if(shadow) shadow.visible=false; g.userData.model3d=m; renderer.shadowMap.needsUpdate=true; })
   .catch(err=>{ console.warn('3D model failed, keeping sprite:',kind,err&&err.message); }); }
 if(GFX==='3d') load3DKit().catch(err=>console.warn('3D kit failed to load:',err&&err.message));
+/* v112: Effekseer combat effects (goldstack-effekseer.js). Starts once the loading screen has gone; vital effects
+   (ultimate, boss defeat) always play, the rest are skipped when the device has dropped to its lowest quality. */
+if(GFX==='3d'&&window.GK_EFX){ const efxGo=()=>{ if(document.getElementById('boot')) setTimeout(efxGo,800); else window.GK_EFX.start(renderer); }; setTimeout(efxGo,1500); }
+function EFX(name,x,y,z,size,vital){ if(GFX!=='3d'||!window.GK_EFX) return; if(!vital&&typeof QL!=='undefined'&&QL<=0.3) return; window.GK_EFX.play(name,x,y,z,size,vital); }
 if(GFX==='3d'&&PILOT) kayInit();
 if(GFX==='3d'){ /* v79: mon coins with a square hole and a raised rim; trapezoid ingots */
   const sh=new T.Shape(); sh.absarc(0,0,0.3,0,Math.PI*2,false); const hole=new T.Path(); hole.moveTo(-0.075,-0.075); hole.lineTo(-0.075,0.075); hole.lineTo(0.075,0.075); hole.lineTo(0.075,-0.075); hole.lineTo(-0.075,-0.075); sh.holes.push(hole);
@@ -2008,8 +2023,10 @@ const SND=(()=>{
     const keys=Object.keys(SOUNDS); let left=keys.length;
     keys.forEach(k=>{ try{ AC.decodeAudioData(b64(SOUNDS[k]),b=>{ buf[k]=b; if(--left===0){ ready=true; if(want) playMusic(want,true); } },()=>{ --left; }); }catch(e){ --left; } });
     /* stream the orchestral score: the heroic theme first, then battle and boss */
-    ['heroic','battle','boss'].forEach((k,i)=>setTimeout(()=>{ fetch(MUSIC[k]).then(r=>r.arrayBuffer()).then(ab=>new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej)))
-      .then(b=>{ buf['mus_'+k]=b; if(want===k) playMusic(k,true); }).catch(()=>{}); }, i*1500)); }
+    /* v112: battle and boss tracks wait until the loading screen has gone, so they don't slow the first start */
+    const afterBoot=fn=>{ if(!document.getElementById('boot')) fn(); else setTimeout(()=>afterBoot(fn),500); };
+    ['heroic','battle','boss'].forEach((k,i)=>setTimeout(()=>afterBoot(()=>{ fetch(MUSIC[k]).then(r=>r.arrayBuffer()).then(ab=>new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej)))
+      .then(b=>{ buf['mus_'+k]=b; if(want===k) playMusic(k,true); }).catch(()=>{}); }), i*1500)); }
   function applyMode(){ if(!master) return; sfxG.gain.value=AUDIO_MODE>=1?0.8:0; musG.gain.value=AUDIO_MODE>=2?0.55:0; }
   const VARY={hit:0.07,slash:0.06,fire:0.05,zap:0.06,ice:0.05,crit:0.04,slam:0.03};   /* small pitch variety so repeated hits never sound identical */
   const last={}, GAPS={hit:0.06,coin:0.05,deposit:0.05,bow:0.07,slash:0.06,die:0.05,zap:0.08,magic:0.08,ingot:0.06,click:0.04,fire:0.08,ice:0.08,crit:0.07,ult:0.5};
@@ -2096,7 +2113,7 @@ function readInput(){ if(inp.active) return {x:inp.x,y:inp.y}; const k=inp.keys;
 
 /* ================================================================ DOM pools */
 const numPool=[]; for(let i=0;i<48;i++){ const el=document.createElement('div'); el.className='num'; $('nums').appendChild(el); numPool.push({el,active:false,x:0,y:0,z:0,t:0}); }
-function popText(x,y,z,txt,cls){ const n=numPool.find(p=>!p.active); if(!n) return; n.active=true; n.x=x+rand(-0.3,0.3); n.y=y; n.z=z; n.t=0; n.el.textContent=txt; n.el.className='num'+(cls?' '+cls:''); n.el.style.display='block'; }
+function popText(x,y,z,txt,cls){ if(cls==='crit'&&txt==='CRIT') EFX('hit',x,Math.max(0.7,y*0.45),z,0.55); const n=numPool.find(p=>!p.active); if(!n) return; n.active=true; n.x=x+rand(-0.3,0.3); n.y=y; n.z=z; n.t=0; n.el.textContent=txt; n.el.className='num'+(cls?' '+cls:''); n.el.style.display='block'; }
 let toastTimer=0, introTimer=0;
 function toast(msg,dur=1.8){ const el=$('toast'); el.textContent=msg; el.classList.add('show'); toastTimer=dur; }
 function bossIntro(name,kind){ if(G) G.camPunch=-0.22; 
@@ -2104,7 +2121,7 @@ function bossIntro(name,kind){ if(G) G.camPunch=-0.22;
 
 /* ================================================================ game state */
 let G=null;
-function startStage(si){ if(PILOT) kayReset(); document.body.classList.remove('cinema'); restoreFused(); if(G){ G.cleanupT=0; G.bossesDown=0; G.cine=null; G.seenBoss={}; G.lastBoss=null; } { const c=document.getElementById('cine'); if(c){ c.innerHTML=''; c.className=''; } } if(G&&G.etowers){ for(const t of G.etowers) scene.remove(t.g); }
+function startStage(si){ if(window.GK_EFX) window.GK_EFX.clear(); if(PILOT) kayReset(); document.body.classList.remove('cinema'); restoreFused(); if(G){ G.cleanupT=0; G.bossesDown=0; G.cine=null; G.seenBoss={}; G.lastBoss=null; } { const c=document.getElementById('cine'); if(c){ c.innerHTML=''; c.className=''; } } if(G&&G.etowers){ for(const t of G.etowers) scene.remove(t.g); }
 
   disposeGroup(dyn); $('labels').innerHTML='';
   numPool.forEach(n=>{ n.active=false; n.el.style.display='none'; });
@@ -2470,7 +2487,7 @@ function bossIntake(e,dmg,src,el,isArrow){
 function bossBurn(e,d){ if(e.invT>0||e.trait==='fireproof'){ if(e.trait==='fireproof') e.burnT=0; return 0; } return d*(e.brokeT>0?1.3:e.guard>0?0.5:1); }
 function guardBreak(e){ e.guard=0; e.brokeT=4.5; e.gbStun=true; e.stunOn=false; e.stunImm=0; e.stunT=Math.max(e.stunT,e.trait==='colossus'?1.4:2.2);
   G.tgs=G.tgs.filter(t=>t.owner!==e); if(e.st==='cast'||e.st==='dash'){ e.st='recover'; e.timer=0.2; }
-  const H=(BOSSES[e.kind]||{}).h||5; popText(e.x,H+0.6,e.z,'GUARD BROKEN','gold'); sfx('crit'); sfx('slam'); G.shake=Math.max(G.shake,0.5); G.hitStop=Math.max(G.hitStop,0.08);
+  const H=(BOSSES[e.kind]||{}).h||5; popText(e.x,H+0.6,e.z,'GUARD BROKEN','gold'); EFX('hit',e.x,H*0.5,e.z,1.0,true); sfx('crit'); sfx('slam'); G.shake=Math.max(G.shake,0.5); G.hitStop=Math.max(G.hitStop,0.08);
   fx('fx_glow',e.x,H*0.6,e.z,H*1.4,0.5,0xFFD15A,{grow:1.6}); spawnParticles(e.x,H*0.6,e.z,30,0xFFD15A,7,0.6,1.3,-6);
   if(!e.mini) toast('Guard broken! Stunned and taking +30% damage',2.2); }
 function bossGate(e){ if(e.mini||e.dead||(e.phase||0)>=2) return; const th=PHASE_AT[e.phase];
@@ -2591,13 +2608,14 @@ function killEnemy(e,src){
     for(const t of [G.hero,...G.units]){ if(t&&t.alive!==false&&Math.hypot(t.x-e.x,t.z-e.z)<3.4) damagePlayer(t,B*0.5); }
     { const f=fenceNear(e.x,e.z,2.6); if(f) damageFence(f,B); } }
   if(src&&src.xp!==undefined&&src.alive){ src.xp+=e.cls==='boss'?5:e.cls==='oni'?2:1; const nr=src.xp>=8?2:src.xp>=3?1:0;
-    if(nr>src.rank){ src.rank=nr; const add=CLS[src.cls].hp*0.2; src.max+=add; src.hp=src.max; popText(src.x,1.9,src.z,nr===2?'GOLD RANK':'RANK UP','gold'); spawnParticles(src.x,1,src.z,14,0xFFE27A,4,0.6,1,-6); sfx('rank'); } }
+    if(nr>src.rank){ src.rank=nr; const add=CLS[src.cls].hp*0.2; src.max+=add; src.hp=src.max; popText(src.x,1.9,src.z,nr===2?'GOLD RANK':'RANK UP','gold'); EFX('light',src.x,0.1,src.z,0.4); spawnParticles(src.x,1,src.z,14,0xFFE27A,4,0.6,1,-6); sfx('rank'); } }
   if(e.burnT>0&&U('fire2')){ spawnParticles(e.x,0.8,e.z,18,0xFF7A2A,6,0.5,1.3,-6); sfx('fire');
     for(const o of G.enemies){ if(o.dead||o===e) continue; if(Math.hypot(o.x-e.x,o.z-e.z)<1.9) hitEnemy(o,20*(1+0.3*G.si),null,null,1); } }
   if(e.cls==='boss'){
     const big=!e.mini;
     spawnLoot(e.x,e.z,big?irand(45,60):irand(28,36)); spawnLoot(e.x,e.z,big?4:2,'ingot');
     spawnParticles(e.x,1.5,e.z,50,0xFFFFFF,7,0.9,1.6,-10); spawnParticles(e.x,1.5,e.z,24,0xFF7A2A,6,0.8,1.4,-10);
+    EFX('blow',e.x,0.3,e.z,big?0.9:0.6,true); EFX('hit',e.x,1.6,e.z,big?1.2:0.8,true);
     G.shake=0.7; G.hitStop=0.12; sfx('slam'); toast(big?`${BOSSES[e.kind].name} defeated!`:(e.kind==='brute'?'Brute defeated':'Mini-boss defeated'));
     if(CH3()&&CH3().has(e.kind)&&!paintedBoss(e.kind)){ (G.ghosts=G.ghosts||[]).push({e,t:0,y:0}); }   /* v85: the 3D boss burns away over 0.9 s instead of vanishing */
     dyn.remove(e.g); G.tgs=G.tgs.filter(t=>t.owner!==e);
@@ -3523,7 +3541,7 @@ function syncSumBtn(){ let b=$('sumBtn'); if(!b) return; const id=G&&G.state==='
 function castUlt(){ G._vfx=true; G._gb=3; try{ castUlt0(); } finally{ G._vfx=false; G._gb=0; } }
 function castUlt0(){
   if(!ultReady()) return; const h=G.hero, HD=G.heroDef; G.ultCd=ultMax(); tutEvent('ult');
-  const U0=ULTS[HD.id]||ULTS.ronin, R0=MOD('ultR')*U0.r, col=U0.col; specialCam(col,false); ultCard(HD,U0);
+  const U0=ULTS[HD.id]||ULTS.ronin, R0=MOD('ultR')*U0.r, col=U0.col; specialCam(col,false); ultCard(HD,U0); EFX('light',h.x,0.1,h.z,1.0,true);
   const dmg=MOD('ultDmg')*MOD('heroDmg')*HD.dmg*U0.mult*(1+0.5*G.si)*(1+0.12*PK('hero'))*(1+0.1*LV('m_hero'))*(PASS('shogun')?1.15:1)*(PASS('mao')?1.25:1)*(PASS('mikaboshi')?1.3:1)*(PASS('akaoni')?1.1:1)*(PASS('susanoo')?1.4:1)*(PASS('ushioni')?1.15:1)*(PASS('tsukuyomi')?1.55:1)*(PASS('karura')?1.35:1)*(PASS('amaterasu')?1.7:1)*(PASS('onryo')?1.45:1)*(PASS('kagutsuchi')?1.6:1)*(PASS('izanagi')?1.8:1)*PG('dmg');
   const ULT_NERF=0.6;   /* v78: specials were near one-shotting bosses; 40% less damage */
   const hits=U0.hits||1, K0=ULT_FX[HD.id]||'slash';
@@ -3764,7 +3782,7 @@ function update(dt){
       o.onHit(); } }
   G.eshots=G.eshots.filter(o=>!o.done);
   for(const o of G.orbs){ o.t+=dt; if(o.t>=o.dur){ o.done=true; { const hs=o.src&&o.src.isHero; fx(o.tex||(o.bomb||o.fox||o.flame?'fx_fire':'fx_splash'),o.tx,hs?0.15:0.9,o.tz,(o.rad||2)*(hs?1.5:2.4),0.4,o.col||(o.bomb||o.flame?0xFF9A3C:(o.fox?0x6FE3FF:0xC58CFF)),hs?{grow:0.6,flat:true}:{grow:0.9}); }
-  spawnParticles(o.tx,0.4,o.tz,o.bomb?24:(o.big?16:12),o.col||(o.bomb?0xFF9A3C:(o.fox?0x6FE3FF:0xC58CFF)),o.bomb?6:4.5,0.6,1.3,-4); if(o.bomb){ G.shake=Math.max(G.shake,0.12); sfx('slam'); } sfx('magic');
+  if(o.bomb) EFX('blow',o.tx,0.3,o.tz,0.45); spawnParticles(o.tx,0.4,o.tz,o.bomb?24:(o.big?16:12),o.col||(o.bomb?0xFF9A3C:(o.fox?0x6FE3FF:0xC58CFF)),o.bomb?6:4.5,0.6,1.3,-4); if(o.bomb){ G.shake=Math.max(G.shake,0.12); sfx('slam'); } sfx('magic');
       for(const e of G.enemies){ if(e.dead) continue; if(Math.hypot(e.x-o.tx,e.z-o.tz)<o.rad+e.rad*0.5){ hitEnemy(e,o.dmg,o.src,o.burn?'fire':(o.el||null),1); if(o.burn){ e.burnT=3; e.burnDps=Math.max(e.burnDps||0,o.burn); } else { e.slowT=Math.max(e.slowT,1.2); e.slowF=Math.max(e.slowF,0.25); } } }
       if(U('spirit2')&&o.src&&TTYPE[o.src.cls]==='magic') for(const u of G.units) if(Math.hypot(u.x-o.sx,u.z-o.sz)<3.5) u.hp=Math.min(u.max,u.hp+6*healMul()); } }
   G.orbs=G.orbs.filter(o=>!o.done);
@@ -4281,7 +4299,7 @@ function render(dt){ perfTick(dt); try{ edgeArrows(); }catch(err){}
     ultRing.scale.set(r,r,r); ultRing.material.color.setHex(G.ultCol||0xFFFFFF); ultRing.material.opacity=0.9*(1-u);
     if(u>=1){ G.ultFx=0; ultRing.visible=false; } } else ultRing.visible=false;
   
-  shadowTick(); renderer.render(scene,camera); perfHudTick();
+  shadowTick(); renderer.render(scene,camera); if(window.GK_EFX) window.GK_EFX.frame(dt,camera,renderer); perfHudTick();
 }
 
 /* ================================================================ call wave, zoom */
@@ -4578,7 +4596,7 @@ $('map').addEventListener('click',e=>{
   else { SAVE.units.push(id); if(SAVE.trialDisc) delete SAVE.trialDisc[id]; homeMsg(`${d.name} unlocked: trains at ${ACAD[ACAD_OF(id)]?ACAD[ACAD_OF(id)].name:'its hall'} in every stage`); }
   persist(); sfx('build'); renderHome();
 });
-window.GK_STAGE_ART=function(){ return STAGES.map(function(s){ return ART[s.boss]; }).filter(Boolean); };
+window.GK_STAGE_ART=function(){ return STAGES.map(function(s){ return BOSS_THUMB(ART[s.boss]); }).filter(Boolean); };
 /* v99: stage select is grouped by boss category - an overview of category cards, tap one to see only its stages */
 const STAGE_CATS=[
   {id:'oni',name:'Oni & Yokai',blurb:'The first demons of the realm',icon:'👹',from:0,to:14},
@@ -4615,7 +4633,7 @@ function renderMap(){
   if(mapCat===null){
     const cur=Math.min(Math.max(0,SAVE.unlocked-1),STAGES.length-1);
     STAGE_CATS.forEach(c=>{ const S=catStats(c); if(S.b<S.a) return; const locked=S.a>=SAVE.unlocked, here=cur>=S.a&&cur<=S.b&&!locked&&S.done<S.n;
-      const pic=[S.a,Math.floor((S.a+S.b)/2),S.b].map(i=>ART[STAGES[i].boss]).filter(Boolean);
+      const pic=[S.a,Math.floor((S.a+S.b)/2),S.b].map(i=>BOSS_THUMB(ART[STAGES[i].boss])).filter(Boolean);
       html+=`<button class="cat${locked?' locked':''}" data-cat="${c.id}" aria-label="${c.name}"><div class="pics">${pic.map(u=>`<img src="${u}" alt="" loading="lazy" decoding="async">`).join('')}</div>`+
         `<h3>${c.icon} ${c.name}</h3><p>${c.blurb}</p>`+
         (locked?`<span class="lockmsg">🔒 Clear stage ${S.a} to unlock</span>`:`<div class="prog"><span>${S.done}/${S.n} cleared</span><span style="color:#F5B820">★ ${S.stars}/${S.n*3}</span></div><div class="bar"><i style="width:${Math.round(100*S.done/S.n)}%"></i></div>`)+
@@ -4626,7 +4644,7 @@ function renderMap(){
     html=`<div class="catbar"><button data-back="1" aria-label="Back to categories">← All</button><b>${c.icon} ${c.name}</b><span>${S.done}/${S.n} cleared</span></div>`;
     html+=`<div class="stagegrid">`;
     for(let i=S.a;i<=S.b;i++){ const s=STAGES[i], locked=i>=SAVE.unlocked, stars=SAVE.stars[i]||0, th=THEMES[s.theme];
-      html+=`<button class="stage${locked?' locked':''}" data-i="${i}" title="${locked?'Locked':s.name+' — '+BOSSES[s.boss].name}"><span class="no" style="background:${th.stageCol}">${i+1}</span><img src="${ART[s.boss]}" alt="" loading="lazy" decoding="async"><b>${s.name}</b><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span>${stageRule(i)&&!locked?`<span class="v65r" title="${RULES[stageRule(i)].name}">${RULES[stageRule(i)].icon}</span>`:''}</button>`; }
+      html+=`<button class="stage${locked?' locked':''}" data-i="${i}" title="${locked?'Locked':s.name+' — '+BOSSES[s.boss].name}"><span class="no" style="background:${th.stageCol}">${i+1}</span><img src="${BOSS_THUMB(ART[s.boss])}" alt="" loading="lazy" decoding="async"><b>${s.name}</b><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span>${stageRule(i)&&!locked?`<span class="v65r" title="${RULES[stageRule(i)].name}">${RULES[stageRule(i)].icon}</span>`:''}</button>`; }
     html+=`</div>`; L.className=''; L.innerHTML=html; }
   renderShops(); if($('walCoins')){ $('walCoins').textContent=SAVE.honor; $('walJade').textContent=SAVE.jade||0; }
 }

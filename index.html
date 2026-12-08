@@ -59,7 +59,7 @@
     <div id="bootTip"></div>
     <div id="bootErr"></div>
   </div>
-  <div id="bootVer">v111</div>
+  <div id="bootVer">v112</div>
 </div>
 <script type="importmap">
 { "imports": { "three": "./vendor/three-r186/three.module.min.js", "three/addons/": "./vendor/three-r186/addons/" } }
@@ -74,7 +74,7 @@
   window.GK_SUPABASE = { url: "https://xrsvrvrqrctvufkneizs.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhyc3ZydnJxcmN0dnVma25laXpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0MDQ2NzQsImV4cCI6MjA5ODk4MDY3NH0.R372wC1w81zfMjLMjG7L_sFKM67bdVoGd3-E4JUQ97s" };
 
   (function(){
-    var GAME='./goldstack-keep-game.js?v=111';   /* the game now lives in your own repo */
+    var GAME='./goldstack-keep-game.js?v=112';   /* the game now lives in your own repo */
     var step=document.getElementById('bootStep'), errBox=document.getElementById('bootErr'), done=false;
     var fill=document.getElementById('bootFill'), pctEl=document.getElementById('bootPct'), tipEl=document.getElementById('bootTip');
     var TOTAL=10, stage=0, frac=0, shown=0;
@@ -111,8 +111,11 @@
       setTimeout(end,25000);   /* never trap the player on a bad connection */
       urls.forEach(function(u){ var im=new Image(); im.decoding='async'; im.fetchPriority='high'; im.src=u; var tick=function(){ d++; frac=d/n; if(d>=n) end(); };
         if(im.decode) im.decode().then(tick,tick); else { im.onload=im.onerror=tick; } }); }
-    function preloadArt(next){ next(); setTimeout(warmArt, 1500); }
-    function warmArt(){ var A=window.GKA||{}, urls=[], seen={};
+    /* v112: background warming starts only after the loading screen has gone (see end()), so on a phone connection
+       it no longer competes with the game's own files */
+    function preloadArt(next){ next(); }
+    var warmed=false;
+    function warmArt(){ if(warmed) return; warmed=true; var A=window.GKA||{}, urls=[], seen={};
       function add(u){ if(typeof u==='string'&&u.indexOf('assets/')===0&&!seen[u]){ seen[u]=1; urls.push(u); } }
       var S=A.SPR||{}, N=A.ANIM||{}, P=A.ART||{}, k;
       for(k in S) add(S[k]);
@@ -133,7 +136,9 @@
       preloadArt(function(){
       load('./goldstack-3d-chars.js?v=90','Waking the heroes…',function(){
       load('./goldstack-3d-world.js?v=90','Raising the walls…',function(){
+      load('./goldstack-effekseer.js?v=112','Forging the sparks…',function(){
       load(GAME,'Gathering the gold…',finishBoot);
+      });
       });
       });
       });
