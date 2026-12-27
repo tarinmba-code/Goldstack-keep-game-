@@ -74,3 +74,6 @@ hooked at the top of drawTroop (covers field troops and tower archers).
 (`STRIP_BASE=1` removes a fused base disc, used for Watatsumi), 1024 px WebP, about 285 KB each (`assets/models/dv_<sprite>-<hash>.glb`).
 Game: the Divine entries in KAY_HERO now point at the dv_ files with clip style `beast`; the same keys are in KAY_KBOSS so their
 boss fights use the model with the boss driver. The 25 old KayKit-generated h_ files are removed; 34 lower-tier heroes keep theirs.
+
+## v112 crowds
+`node build_lo.mjs` (needs @gltf-transform/core, extensions, functions, meshoptimizer) writes the 30%-triangle versions of troops and enemies to `assets/models/lo/`; paste its map into `KAY_LO`.
