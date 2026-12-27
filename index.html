@@ -10,13 +10,24 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="image" href="./goldstack-bg.jpg">
+<link rel="preload" as="image" href="./assets/art/title-bg-v114.webp">
+<!-- v114: fetch everything the start needs side by side; the scripts still run in order. Keep each ?v= equal to the loader below. -->
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js">
+<link rel="preload" as="script" href="./goldstack-art-core.js?v=90">
+<link rel="preload" as="script" href="./goldstack-art-gods.js?v=90">
+<link rel="preload" as="script" href="./goldstack-art-kaiju.js?v=91">
+<link rel="preload" as="script" href="./goldstack-art-pack2.js?v=99">
+<link rel="preload" as="script" href="./goldstack-3d-chars.js?v=90">
+<link rel="preload" as="script" href="./goldstack-3d-world.js?v=90">
+<link rel="preload" as="script" href="./goldstack-effekseer.js?v=112">
+<link rel="preload" as="script" href="./goldstack-keep-game.js?v=114">
+<link rel="preload" as="fetch" crossorigin href="./assets/models/kay_clips-39be0c20.glb">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@600;800&display=swap" rel="stylesheet">
 <style>
   :root{ color-scheme: light only; }
   html,body{ margin:0; height:100%; background:#1B1840; color:#fff; color-scheme: light only; overflow:hidden; }
   @media (prefers-color-scheme: dark){ html,body{ background:#1B1840 !important; color:#fff !important; } }
-  #boot{ position:fixed; inset:0; z-index:9999; overflow:hidden; font-family:"Nunito Sans","Trebuchet MS",sans-serif; background:linear-gradient(180deg,rgba(255,240,248,.06) 0%,rgba(31,28,40,.38) 55%,rgba(31,28,40,.78) 100%) center/cover no-repeat, url(./goldstack-bg.jpg) center top/cover no-repeat, #1B1840; }
+  #boot{ position:fixed; inset:0; z-index:9999; overflow:hidden; font-family:"Nunito Sans","Trebuchet MS",sans-serif; background:linear-gradient(180deg,rgba(255,240,248,.06) 0%,rgba(31,28,40,.38) 55%,rgba(31,28,40,.78) 100%) center/cover no-repeat, url(./assets/art/title-bg-v114.webp) center top/cover no-repeat, #1B1840; }
   #boot .shade{ position:absolute; left:0; right:0; bottom:0; height:30%; background:linear-gradient(180deg,rgba(20,8,40,0),rgba(20,8,40,.78)); }
   #boot .spark{ position:absolute; bottom:-10px; width:6px; height:6px; border-radius:50%; background:#FFE08A; box-shadow:0 0 8px 2px rgba(255,214,107,.8); animation:rise linear infinite; opacity:0; }
   @keyframes rise{ 0%{ transform:translate(0,0); opacity:0 } 15%{ opacity:1 } 100%{ transform:translate(var(--dx,20px),-78vh); opacity:0 } }
@@ -59,11 +70,20 @@
     <div id="bootTip"></div>
     <div id="bootErr"></div>
   </div>
-  <div id="bootVer">v113</div>
+  <div id="bootVer">v114</div>
 </div>
 <script type="importmap">
 { "imports": { "three": "./vendor/three-r186/three.module.min.js", "three/addons/": "./vendor/three-r186/addons/" } }
 </script>
+<link rel="modulepreload" href="./vendor/three-r186/addons/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="./vendor/three-r186/addons/loaders/KTX2Loader.js">
+<link rel="modulepreload" href="./vendor/three-r186/addons/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="./vendor/three-r186/addons/utils/SkeletonUtils.js">
+<link rel="modulepreload" href="./vendor/three-r186/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="./vendor/three-r186/addons/utils/WorkerPool.js">
+<link rel="modulepreload" href="./vendor/three-r186/addons/libs/ktx-parse.module.js">
+<link rel="modulepreload" href="./vendor/three-r186/addons/libs/zstddec.module.js">
+<link rel="modulepreload" href="./vendor/three-r186/addons/math/ColorSpaces.js">
 <script type="module">
   /* three.js r186 ships as an ES module; the game reads it from window.THREE */
   import * as THREE from 'three';
@@ -74,7 +94,7 @@
   window.GK_SUPABASE = { url: "https://xrsvrvrqrctvufkneizs.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhyc3ZydnJxcmN0dnVma25laXpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0MDQ2NzQsImV4cCI6MjA5ODk4MDY3NH0.R372wC1w81zfMjLMjG7L_sFKM67bdVoGd3-E4JUQ97s" };
 
   (function(){
-    var GAME='./goldstack-keep-game.js?v=113';   /* the game now lives in your own repo */
+    var GAME='./goldstack-keep-game.js?v=114';   /* the game now lives in your own repo */
     var step=document.getElementById('bootStep'), errBox=document.getElementById('bootErr'), done=false;
     var fill=document.getElementById('bootFill'), pctEl=document.getElementById('bootPct'), tipEl=document.getElementById('bootTip');
     var TOTAL=10, stage=0, frac=0, shown=0;
@@ -103,21 +123,27 @@
        (world props and effects, then troops and enemies, then early-stage bosses and heroes, then portraits). */
     /* make sure every boss portrait the stage-select screen shows is already decoded before the loading screen goes away */
     function finishBoot(){ say('Meeting the Kaiju…'); var waited=0;
-      (function wait(){ if(window.GK_STAGE_ART||waited>=20000) return preloadBosses(); waited+=100; setTimeout(wait,100); })(); }
-    function preloadBosses(){ var urls=[]; try{ urls=window.GK_STAGE_ART?window.GK_STAGE_ART():[]; }catch(e){}
-      urls=urls.filter(function(u,i){ return u&&urls.indexOf(u)===i; }); var n=urls.length, d=0, fin=false;
-      function end(){ if(fin) return; fin=true; done=true; frac=1; fill.style.width='100%'; pctEl.textContent='100%'; var b=document.getElementById('boot'); if(b){ b.style.transition='opacity .45s'; b.style.opacity=0; setTimeout(function(){ b.remove(); },480); } setTimeout(warmArt,1200); }
-      if(!n){ end(); return; }
-      setTimeout(end,25000);   /* never trap the player on a bad connection */
-      urls.forEach(function(u){ var im=new Image(); im.decoding='async'; im.fetchPriority='high'; im.src=u; var tick=function(){ d++; frac=d/n; if(d>=n) end(); };
-        if(im.decode) im.decode().then(tick,tick); else { im.onload=im.onerror=tick; } }); }
-    function preloadArt(next){ next(); setTimeout(warmArt, 1500); }
-    function warmArt(){ var A=window.GKA||{}, urls=[], seen={};
+      (function wait(){ if(window.GK_STAGE_ART||waited>=20000) return endBoot(); waited+=50; setTimeout(wait,50); })(); }
+    /* v114: the loading screen leaves as soon as the game runs. The title picture covers the scene while the castle, hero and
+       first soldiers arrive; the 75 small boss pictures follow them (any the player opens sooner load on the spot) */
+    function preloadBosses(fn){ var urls=[]; try{ urls=window[fn]?window[fn]():[]; }catch(e){}
+      urls=urls.filter(function(u,i){ return u&&urls.indexOf(u)===i; });
+      urls.forEach(function(u){ var im=new Image(); im.decoding='async'; im.fetchPriority='high'; im.src=u; THUMB.push(im); }); }
+    var THUMB=[], ended=false;
+    function endBoot(){ if(ended) return; ended=true; done=true; frac=1; fill.style.width='100%'; pctEl.textContent='100%'; var b=document.getElementById('boot');
+      if(b){ b.style.transition='opacity .45s'; b.style.opacity=0; setTimeout(function(){ b.remove(); },480); } preloadBosses('GK_CAT_ART'); var w=0; (function thumbs(){ if(!window.GK_FIRST||window.GK_FIRST()>=1||w>=6000) return preloadBosses('GK_STAGE_ART'); w+=150; setTimeout(thumbs,150); })(); setTimeout(warmArt,6000); }
+    /* v112: background warming starts only after the loading screen has gone (see end()), so on a phone connection
+       it no longer competes with the game's own files */
+    function preloadArt(next){ next(); }
+    var warmed=false;
+    function warmArt(){ if(warmed) return; warmed=true; var A=window.GKA||{}, urls=[], seen={};
       function add(u){ if(typeof u==='string'&&u.indexOf('assets/')===0&&!seen[u]){ seen[u]=1; urls.push(u); } }
       var S=A.SPR||{}, N=A.ANIM||{}, P=A.ART||{}, k;
       for(k in S) add(S[k]);
+      if(!(window.GK_LEAN&&window.GK_LEAN())){   /* the 3D look never shows most 2D sheets; the few it needs load on first use */
       ['archer','samurai','onmyoji','ninja','bandit','oni','espear','earcher','eshaman','eshield','esapper','eflier','etunnel','hero'].forEach(function(c){ add(N[c]); });
       for(k in N) add(N[k]);
+      }
       for(k in P) add(P[k]);
       var i=0; function one(){ if(i>=urls.length) return; var u=urls[i++];
         var go2=function(){ fetch(u,{cache:'force-cache',priority:'low'}).then(function(r){ return r.ok?r.arrayBuffer():null; }).catch(function(){ return null; }).then(one); };
@@ -133,7 +159,9 @@
       preloadArt(function(){
       load('./goldstack-3d-chars.js?v=90','Waking the heroes…',function(){
       load('./goldstack-3d-world.js?v=90','Raising the walls…',function(){
+      load('./goldstack-effekseer.js?v=112','Forging the sparks…',function(){
       load(GAME,'Gathering the gold…',finishBoot);
+      });
       });
       });
       });
