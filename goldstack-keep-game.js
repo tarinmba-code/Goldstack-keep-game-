@@ -886,7 +886,15 @@ function kayLoad(k){ if(KAY.req[k]) return; KAY.req[k]=1; const D=KAY_DEFS[k];
       sc.updateMatrixWorld(true); const box=new T.Box3().setFromObject(sc);
       KAY.tpl[k]={scene:sc,clips,height:Math.max(0.5,box.max.y-box.min.y)}; })
     .catch(e=>console.warn('pilot model failed',k,e&&e.message)); }
-function kayReset(){ for(const I of KAY.inst.values()) scene.remove(I.root); KAY.inst.clear(); CRW.inst.clear(); for(const k in CRW.tp){ const C=CRW.tp[k]; if(C) for(const m of [C.hi,C.loM]) if(m){ m.count=0; m.visible=false; } } }
+/* A character that leaves the field gives back its own bone texture and material; shape and colour texture stay shared with the template. */
+function kayFree(I){ scene.remove(I.root); try{ I.mixer.stopAllAction(); I.mixer.uncacheRoot(I.root); }catch(e){}
+  I.root.traverse(m=>{ if(m.isSkinnedMesh&&m.skeleton) m.skeleton.dispose(); if(m.isMesh&&m.material) m.material.dispose(); }); }
+/* Between stages, textures of models the last stage did not use leave the graphics card; they are sent back on the next draw. */
+function kayTrim(){ const keep=KAY.used||new Set(); KAY.used=new Set();
+  for(const k in KAY.tpl){ const tp=KAY.tpl[k]; if(keep.has(k)||!tp.gpu) continue; tp.gpu=false;
+    tp.scene.traverse(o=>{ if(o.isMesh&&o.material&&o.material.map) o.material.map.dispose(); }); if(CRW.tp[k]) CRW.tp[k].tex.dispose(); } }
+const kayUse=k=>{ (KAY.used||(KAY.used=new Set())).add(k); KAY.tpl[k].gpu=true; };
+function kayReset(){ for(const I of KAY.inst.values()) kayFree(I); KAY.inst.clear(); kayTrim(); CRW.inst.clear(); for(const k in CRW.tp){ const C=CRW.tp[k]; if(C) for(const m of [C.hi,C.loM]) if(m){ m.count=0; m.visible=false; } } }
 function kayPlay(I,name,fade){ if(I.cur===name) return; const nx=I.acts[name]; if(!nx) return;
   nx.reset(); nx.setLoop(T.LoopRepeat); nx.timeScale=1; nx.fadeIn(fade).play(); if(I.cur&&I.acts[I.cur]) I.acts[I.cur].fadeOut(fade); I.cur=name; }
 function kayOnce(I,name,dur,fade){ const nx=I.acts[name]; if(!nx) return; fade=fade==null?0.07:fade;
@@ -900,7 +908,7 @@ function kayDraw(ent,key,x,y,z,rot,o){ const tp=KAY.tpl[key]; if(!tp||!KAY.SU){ 
     scene.add(root); I={root,mixer,acts,mat,def:KAY_DEFS[key],tp,cur:null,lock:0,prevAtk:0,prevFlash:0,last:null,spd:0,dying:-1,ai:0,ult:G.ultCd||0};
     KAY.inst.set(ent,I); kayPlay(I,I.def.idle,0); }
   if(I.dying>=0){ I.dying=-1; I.root.visible=true; I.lock=0; kayPlay(I,I.def.idle,0.1); }
-  KAY.seen.add(ent);
+  KAY.seen.add(ent); kayUse(key);
   const dt=Math.min(0.05,G._rdt||0.016)*(G.hitStop>0?0.1:1);
   let spd=0; if(I.last&&dt>0) spd=Math.hypot(x-I.last.x,z-I.last.z)/dt; I.last={x,z}; if(spd>40) spd=0;   /* ignore teleports */
   I.spd=lerp(I.spd,spd,1-Math.exp(-dt*12));
@@ -939,7 +947,7 @@ function kayEnd(){ crowdEnd(); if(!KAY.inst.size) return; const dt=Math.min(0.05
     if(I.dying<0){ I.dying=0; kayOnce(I,I.def.die[(I.ai++)%I.def.die.length],dd,0.05); if(I.mat) I.mat.emissive.setRGB(0,0,0); }   /* gone from the game this frame: fall over */
     I.dying+=dt; I.mixer.update(dt);
     if(I.dying>dd+0.4) I.root.position.y-=dt*1.4*(I.def.boss?1.6:1);
-    if(I.dying>dd+1.3){ scene.remove(I.root); KAY.inst.delete(ent); } } }
+    if(I.dying>dd+1.3){ kayFree(I); KAY.inst.delete(ent); } } }
 /* ================================================================ v112 · CROWDS: troops and enemies as instanced skinned meshes
    One draw call per soldier type instead of one skinned mesh, skeleton and mixer per soldier. When a type loads, its clips are
    sampled at 60 fps into a small bone-matrix texture; the vertex shader poses every instance from it, blending two poses for
@@ -978,7 +986,7 @@ function crowdBuild(key,tp){ let sk=null; tp.scene.traverse(o=>{ if(o.isSkinnedM
     a.stop(); }
   mx.uncacheRoot(tp.scene);
   const tex=new T.DataTexture(data,W,rows,T.RGBAFormat,T.FloatType); tex.minFilter=tex.magFilter=T.NearestFilter; tex.generateMipmaps=false; tex.needsUpdate=true;
-  const mat=crowdMat(sk.material.map,tex), C={key,def:D,clips,height:tp.height,mat,hi:crowdMesh(sk,mat),loM:null,n:0}; CRW.tp[key]=C;
+  const mat=crowdMat(sk.material.map,tex), C={key,tex,def:D,clips,height:tp.height,mat,hi:crowdMesh(sk,mat),loM:null,n:0}; CRW.tp[key]=C;
   const lf=KAY_LO[D.url.split('/').pop()]; if(lf) loadModel('assets/models/lo/'+lf).then(g=>{ let s=null; g.scene.traverse(o=>{ if(o.isSkinnedMesh&&!s) s=o; }); if(s) C.loM=crowdMesh(s,mat); }).catch(()=>{});
   return C; }
 function crwPlay(I,name,fade,once,dur){ const c=I.C.clips[name]; if(!c) return; if(!once&&I.cl===c) return;
@@ -991,7 +999,7 @@ function crwPut(I,x,y,z,rot,s){ CRW.sp.center.set(x,y+s*I.C.height*0.5,z); CRW.s
   const mix=I.fade>0&&I.pc?I.fade/I.fd:0; m.geometry.attributes.aRow.setXYZ(i,crwRow(I.cl,I.t,I.once),mix>0?crwRow(I.pc,I.pt,I.ponce):0,mix); m.geometry.attributes.aGlow.setXYZ(i,I.gr,I.gg,I.gb); }
 function crowdDraw(ent,key,x,y,z,rot,o){ let C=CRW.tp[key]; if(C===undefined){ const tp=KAY.tpl[key]; if(!tp){ if(KAY.SU) kayLoad(key); return false; }
     if(CRW.built>=2) return false; CRW.built++; C=crowdBuild(key,tp); }   /* at most two types prepared per frame, so a new wave never hitches */
-  if(!C) return false;
+  if(!C) return false; kayUse(key);
   let I=CRW.inst.get(ent); if(!I){ I={C,cl:null,t:0,pc:null,pt:0,pr:0,rate:1,fade:0,fd:1,lock:0,once:false,spd:0,lx:x,lz:z,pa:0,pf:0,ai:0,dying:-1,seen:0,gr:0,gg:0,gb:0}; CRW.inst.set(ent,I); crwPlay(I,C.def.idle,0); I.t=Math.random()*C.clips[C.def.idle].dur; }
   if(I.dying>=0){ I.dying=-1; I.lock=0; I.once=false; crwPlay(I,C.def.idle,0.1); }
   I.seen=CRW.f; const D=C.def, dt=Math.min(0.05,G._rdt||0.016)*(G.hitStop>0?0.1:1);
